@@ -40,6 +40,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         await translatesAuthenticationFailureWithoutLeakingToken()
         try recognizesGitHubRemotes()
         try await repositoryLocationsArePortable()
+        try editorThemesLoadFromConfiguredFiles()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
         try graphErrorsRejectPartialSuccess()
@@ -103,7 +104,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 64 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 65 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1107,4 +1108,32 @@ func prLinksRouteOnlyValidGitHubPullRequests() {
     let api = stubClient(); defer { api.session.invalidateAndCancel() }
     let teams = try await api.allTeams(owner: "personal-user")
     precondition(teams.isEmpty)
+}
+
+func editorThemesLoadFromConfiguredFiles() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: home) }
+    func write(_ path: String, _ text: String) throws {
+        let file = home.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+    try write(".config/zed/settings.json", ##"{"theme":{"mode":"dark","dark":"Fixture","light":"Other"}, /* comment */}"##)
+    try write(".config/zed/themes/fixture.json", ##"{"themes":[{"name":"Fixture","style":{"editor.background":"#123456","syntax":{"string":{"color":"#abcdef"}}}}]}"##)
+    let zed = try JSONSerialization.jsonObject(with: EditorThemeImport.load("Zed", dark: false, home: home)) as! [String: Any]
+    precondition(zed["name"] as? String == "Zed: Fixture")
+    precondition((zed["style"] as? [String: Any])?["editor.background"] as? String == "#123456")
+    try write("Library/Application Support/Code/User/settings.json", ##"{"workbench.colorTheme":"Fixture","editor.tokenColorCustomizations":{"strings":"#fedcba"}}"##)
+    try write(".vscode/extensions/fixture/package.json", ##"{"contributes":{"themes":[{"id":"Fixture","path":"theme.json"}]}}"##)
+    try write(".vscode/extensions/fixture/base.json", ##"{"colors":{"editor.background":"#112233"},"tokenColors":[{"scope":"comment","settings":{"foreground":"#778899"}}]}"##)
+    try write(".vscode/extensions/fixture/theme.json", ##"{"include":"base.json","tokenColors":[{"scope":["string"],"settings":{"foreground":"#abcdef"}}]}"##)
+    let vscode = try JSONSerialization.jsonObject(with: EditorThemeImport.load("VS Code", dark: true, home: home)) as! [String: Any]
+    let style = vscode["style"] as! [String: Any]; let syntax = style["syntax"] as! [String: [String: Any]]
+    precondition(style["editor.background"] as? String == "#112233")
+    precondition(syntax["string"]?["color"] as? String == "#fedcba")
+    precondition(syntax["comment"]?["color"] as? String == "#778899")
+    try write(".vscode/extensions/fixture/base.json", ##"{"include":"theme.json"}"##)
+    do { _ = try EditorThemeImport.load("VS Code", dark: true, home: home); preconditionFailure("Circular includes must fail") }
+    catch is EditorThemeImport.Failure {}
 }

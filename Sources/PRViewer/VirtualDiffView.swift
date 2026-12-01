@@ -5,6 +5,7 @@ import AppKit
 /// existing SwiftUI conversation controls, while code never creates a SwiftUI tree.
 struct VirtualDiffView: NSViewRepresentable {
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.syntaxThemeRevision) var syntaxThemeRevision
     let file: ChangedFile
     let unified: Bool
     let annotations: [Int: AnyView]
@@ -46,7 +47,7 @@ struct VirtualDiffView: NSViewRepresentable {
         var identity = "", lastRevision = "", lastUnified = false, lastWidth: CGFloat = 0
         enum RenderRow { case code(DiffLine), annotation(Int), outside }
         func update(_ value: VirtualDiffView) {
-            let themedIdentity = value.file.id + value.fileRevision + (CodeGem.isDark ? "-dark" : "-light")
+            let themedIdentity = value.file.id + value.fileRevision + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision)
             let changed = identity != themedIdentity
             let modeChanged = lastUnified != value.unified
             parent = value

@@ -622,6 +622,7 @@ let fixtures: [PullRequest] = [
 @main struct PRViewerApp: App {
     @NSApplicationDelegateAdaptor(PRViewerApplicationDelegate.self) private var applicationDelegate
     @AppStorage("appAppearance") private var appearance = "dark"
+    @State private var syntaxThemeRevision = 0
     private func applyAppearance() {
         NSApp.appearance = appearance == "system" ? nil : NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)
         for window in NSApp.windows { window.backgroundColor = NSColor(AppTheme.surface) }
@@ -632,6 +633,8 @@ let fixtures: [PullRequest] = [
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .onOpenURL { IncomingPRLink.shared.receive($0) }
             .environment(\.openURL, OpenURLAction { BrowserLinks.open($0) })
+            .environment(\.syntaxThemeRevision, syntaxThemeRevision)
+            .onReceive(NotificationCenter.default.publisher(for: .editorSyntaxThemeChanged)) { _ in syntaxThemeRevision = EditorSyntaxTheme.revision }
             .task { applyAppearance() }
             .onChange(of: appearance) { _, _ in applyAppearance() } }
             .handlesExternalEvents(matching: ["*"])
@@ -640,6 +643,8 @@ let fixtures: [PullRequest] = [
             .commands {
                 ReviewMenuCommands()
                 CommandMenu("Appearance") {
+                    Button("Use editor theme…") { EditorSyntaxTheme.show() }
+                    Divider()
                     ForEach(["light", "dark", "system"], id: \.self) { mode in
                         Toggle(mode.capitalized, isOn: Binding(get: { appearance == mode }, set: { selected in if selected { appearance = mode } }))
                     }

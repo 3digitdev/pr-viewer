@@ -141,6 +141,7 @@ struct CommentBlocksView: View {
 }
 struct CommentBlockView: View {
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.syntaxThemeRevision) var syntaxThemeRevision
     let block: CommentBlock
     var codeLanguage = ""
     @ViewBuilder var body: some View {

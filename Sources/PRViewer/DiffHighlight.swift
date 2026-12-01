@@ -3,7 +3,7 @@ import AppKit
 
 @MainActor enum CodeGem {
     static var isDark: Bool { NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
-    static var style: [String: Any] { styles[isDark ? "code-gem-dark" : "code-gem"] ?? [:] }
+    static var style: [String: Any] { EditorSyntaxTheme.style ?? styles[isDark ? "code-gem-dark" : "code-gem"] ?? [:] }
     static let styles: [String: [String: Any]] = {
         #if VERIFY
         return [:]
@@ -18,16 +18,20 @@ import AppKit
         #endif
     }()
     static func color(_ hex: String) -> NSColor {
-        let n = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x1e1408
-        return NSColor(srgbRed: CGFloat((n >> 16) & 255)/255, green: CGFloat((n >> 8) & 255)/255, blue: CGFloat(n & 255)/255, alpha: 1)
+        var value = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        if value.count == 3 || value.count == 4 { value = value.map { String(repeating: String($0), count: 2) }.joined() }
+        let hasAlpha = value.count == 8
+        let n = UInt32(value, radix: 16) ?? 0x1e1408
+        let rgb = hasAlpha ? n >> 8 : n
+        return NSColor(srgbRed: CGFloat((rgb >> 16) & 255)/255, green: CGFloat((rgb >> 8) & 255)/255, blue: CGFloat(rgb & 255)/255, alpha: hasAlpha ? CGFloat(n & 255)/255 : 1)
     }
-    static var background: Color { Color(nsColor: color(isDark ? "#29333d" : (style["editor.background"] as? String ?? "#F6EFE2"))) }
+    static var background: Color { Color(nsColor: color(EditorSyntaxTheme.style?["editor.background"] as? String ?? (isDark ? "#29333d" : (style["editor.background"] as? String ?? "#F6EFE2")))) }
     static var selection: Color { Color(nsColor: color(isDark ? "#537b9c" : "#a8c4e0")) }
     static var gutter: Color { Color(nsColor: color(style["editor.line_number"] as? String ?? "#9a8060")) }
     private static var cache: [Int: [Int: AttributedString]] = [:]
     static func clearCache() { cache.removeAll() }
     static func highlighted(_ file: ChangedFile, side: String) -> [Int: AttributedString] {
-        var hasher = Hasher(); hasher.combine(file); hasher.combine(side); hasher.combine(isDark)
+        var hasher = Hasher(); hasher.combine(file); hasher.combine(side); hasher.combine(isDark); hasher.combine(EditorSyntaxTheme.revision)
         let key = hasher.finalize()
         if let cached = cache[key] { return cached }
         let lines = file.lines.filter { $0.kind != .header && (side == "LEFT" ? $0.old != nil : $0.new != nil) }
