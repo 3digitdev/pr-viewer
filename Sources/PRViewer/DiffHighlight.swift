@@ -8,7 +8,7 @@ import AppKit
         #if VERIFY
         return [:]
         #else
-        guard let url = Bundle.main.url(forResource: "code-gem", withExtension: "json") ?? Bundle.module.url(forResource: "code-gem", withExtension: "json"),
+        guard let url = AppResources.url("code-gem", extension: "json"),
               let data = try? Data(contentsOf: url), let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let themes = root["themes"] as? [[String: Any]] else { return [:] }
         return Dictionary(uniqueKeysWithValues: themes.compactMap { theme in

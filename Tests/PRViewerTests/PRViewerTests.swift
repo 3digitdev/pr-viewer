@@ -41,6 +41,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try recognizesGitHubRemotes()
         try await repositoryLocationsArePortable()
         try editorThemesLoadFromConfiguredFiles()
+        try packagedResourcesResolveWithoutBuildDirectory()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
         try graphErrorsRejectPartialSuccess()
@@ -104,7 +105,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 65 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 66 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1136,4 +1137,17 @@ func editorThemesLoadFromConfiguredFiles() throws {
     try write(".vscode/extensions/fixture/base.json", ##"{"include":"theme.json"}"##)
     do { _ = try EditorThemeImport.load("VS Code", dark: true, home: home); preconditionFailure("Circular includes must fail") }
     catch is EditorThemeImport.Failure {}
+}
+
+func packagedResourcesResolveWithoutBuildDirectory() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let resources = root.appendingPathComponent("Portable.app/Contents/Resources")
+    try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier":"test.portable", "CFBundlePackageType":"APPL"], format: .xml, options: 0).write(to: resources.deletingLastPathComponent().appendingPathComponent("Info.plist"))
+    let bundle = Bundle(url: root.appendingPathComponent("Portable.app"))!
+    precondition(AppResources.url("absent", extension: "json", bundle: bundle) == nil)
+    let file = resources.appendingPathComponent("code-gem.json")
+    try Data("{}".utf8).write(to: file)
+    precondition(AppResources.url("code-gem", extension: "json", bundle: bundle)?.standardizedFileURL == file.standardizedFileURL)
 }

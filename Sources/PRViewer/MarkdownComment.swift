@@ -272,7 +272,7 @@ enum CommentEmoji {
         #if VERIFY
         let url = URL(fileURLWithPath: "Sources/PRViewer/Resources/github-emoji.json")
         #else
-        guard let url = Bundle.main.url(forResource: "github-emoji", withExtension: "json") ?? Bundle.module.url(forResource: "github-emoji", withExtension: "json") else { return [:] }
+        guard let url = AppResources.url("github-emoji", extension: "json") else { return [:] }
         #endif
         guard let data = try? Data(contentsOf: url) else { return [:] }
         return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]

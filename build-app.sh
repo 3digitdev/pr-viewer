@@ -9,8 +9,9 @@ mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
 cp Packaging/Info.plist "$app_dir/Contents/Info.plist"
 cp "$bin_dir/PRViewer" "$app_dir/Contents/MacOS/PR Viewer"
 cp Design/PRViewer.icns "$app_dir/Contents/Resources/PRViewer.icns"
-for resource_bundle in "$bin_dir"/*.bundle(N); do
-    ditto "$resource_bundle" "$app_dir/Contents/Resources/${resource_bundle:t}"
+# Put runtime data in the standard app resources directory, independent of SwiftPM build paths.
+for resource in code-gem github-emoji; do
+    cp "$bin_dir/PRViewer_PRViewer.bundle/$resource.json" "$app_dir/Contents/Resources/$resource.json"
 done
 router_dir="$app_dir/Contents/Helpers/PR Viewer Link Router.app"
 mkdir -p "$router_dir/Contents/MacOS"
