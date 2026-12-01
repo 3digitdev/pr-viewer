@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "PR Viewer",
+  "version": "0.1.1",
+  "description": "Open pull requests for repositories used in PR Viewer, keeping Firefox as your default browser.",
+  "browser_specific_settings": {"gecko": {"id": "prviewer@local.reviewdesk", "strict_min_version": "140.0", "data_collection_permissions": {"required": ["none"]}}},
+  "permissions": ["nativeMessaging", "storage", "activeTab"],
+  "host_permissions": ["https://github.com/*"],
+  "background": {"scripts": ["policy.js", "background.js"]},
+  "content_scripts": [{"matches": ["https://github.com/*/*/pull/*"], "js": ["policy.js", "content.js"], "run_at": "document_start"}],
+  "action": {"default_title": "PR Viewer", "default_popup": "popup.html"}
+}

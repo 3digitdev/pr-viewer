@@ -1,0 +1,4 @@
+Mode: built-in image_gen edit; transparent background.
+Reference: PRViewer.png
+
+Edit this existing macOS PR Viewer icon. Change only two material/color details: (1) make the brushed silver metal rim and silver connector of the magnifying glass moderately brighter, a luminous polished silver with crisp white highlights, preserving metallic grain, realistic shading, and dimensionality; (2) recolor the dark grip of the magnifying-glass handle to green, base color #009053 with naturally lighter green highlights and deep green shadows, retaining the same tactile skeuomorphic material and shape. Keep the black graphite rounded-square tile, transparent outer background, composition, proportions, magnifying glass position, convex lens reflections and magnification/distortion, exact white "PR" lettering and typography, shadows, and all other details unchanged. Green handle is the sole color accent. Finished production app icon, no extra text or decorative elements.

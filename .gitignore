@@ -1,0 +1,37 @@
+# Swift Package Manager / build products
+.build/
+.swiftpm/
+Packages/
+DerivedData/
+build/
+*.app/
+*.dSYM/
+*.xcarchive/
+
+# Xcode user-specific state
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+# macOS / editors / local secrets
+.DS_Store
+.AppleDouble
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.log
+*.crash
+*.ips
+
+# Integration environments and generated packages
+.venv/
+__pycache__/
+*.pyc
+*.xpi
+
+# Packaged releases
+dist/
+*.dmg

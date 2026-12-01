@@ -1,0 +1,24 @@
+#!/bin/zsh
+# Build a local, ad-hoc signed application for this Mac's architecture.
+set -eu
+cd "$(dirname "$0")"
+swift build -c release
+bin_dir="$(swift build -c release --show-bin-path)"
+app_dir="$PWD/.build/PR Viewer.app"
+mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
+cp Packaging/Info.plist "$app_dir/Contents/Info.plist"
+cp "$bin_dir/PRViewer" "$app_dir/Contents/MacOS/PR Viewer"
+cp Design/PRViewer.icns "$app_dir/Contents/Resources/PRViewer.icns"
+for resource_bundle in "$bin_dir"/*.bundle(N); do
+    ditto "$resource_bundle" "$app_dir/Contents/Resources/${resource_bundle:t}"
+done
+router_dir="$app_dir/Contents/Helpers/PR Viewer Link Router.app"
+mkdir -p "$router_dir/Contents/MacOS"
+cp Packaging/LinkRouter-Info.plist "$router_dir/Contents/Info.plist"
+swiftc -parse-as-library -swift-version 6 -target "$(uname -m)-apple-macosx14.0" -O Sources/PRViewer/PRLink.swift Tools/LinkRouter/main.swift -o "$router_dir/Contents/MacOS/PR Viewer Link Router"
+codesign --force --sign - "$router_dir"
+swiftc -parse-as-library -swift-version 6 -target "$(uname -m)-apple-macosx14.0" -O Sources/PRViewer/PRLink.swift Tools/FirefoxHost/main.swift -o "$app_dir/Contents/Helpers/PR Viewer Firefox Host"
+codesign --force --sign - "$app_dir/Contents/Helpers/PR Viewer Firefox Host"
+codesign --force --sign - "$app_dir"
+codesign --verify --strict "$app_dir"
+printf '\nBuilt: %s\n' "$app_dir"
