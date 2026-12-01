@@ -45,7 +45,7 @@ No build tools needed. This preview is ad-hoc signed, **not notarized**; if macO
 
 Open a repository in PR Viewer, then click one of its PR links in Firefox. Firefox stays your default browser; only repositories opened in the app are routed. The app’s **GitHub** button bypasses routing. If you move the app, update the bridge path or rerun the script. Firefox 140+ required; no Mozilla account or temporary-add-on setup needed.
 
-The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-integrations.zip) also bundles the signed XPI, bridge script, and optional Slack service. In that ZIP the script is `Firefox/install-host.py`.
+The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-integrations.zip) also bundles the signed Firefox XPI, Chrome extension, and bridge scripts. In that ZIP the script is `Firefox/install-host.py`.
 
 ### Chrome (optional)
 
@@ -72,7 +72,7 @@ Open a repository in PR Viewer, then click its PR links in Chrome. Routing, paus
 - Inline conversations, replies, and resolving threads.
 - Markdown comments, code suggestions, and **Approve / Request changes / Comment** reviews.
 - PR descriptions, CI checks, and stack navigation.
-- Light and dark themes, plus optional Firefox and [Slack integration](Integrations/Slack/README.md).
+- Light and dark themes, plus optional Firefox and Chrome extensions.
 
 ![Review editor](docs/images/review-editor.png)
 

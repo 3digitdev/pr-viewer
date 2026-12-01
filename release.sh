@@ -26,7 +26,7 @@ for signed in Path('Extensions/Firefox/signed').glob('*.xpi'):
     shutil.copyfile(signed, release / signed.name)
 out = release / 'PR-Viewer-integrations.zip'
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
-    for parent in [Path('Extensions/Firefox'), Path('Extensions/Chrome'), Path('Integrations/Slack')]:
+    for parent in [Path('Extensions/Firefox'), Path('Extensions/Chrome')]:
         for file in sorted(parent.rglob('*')):
             if file.is_file() and '__pycache__' not in file.parts and file.suffix != '.pyc':
                 archive.write(file, str(Path(parent.name) / file.relative_to(parent)))

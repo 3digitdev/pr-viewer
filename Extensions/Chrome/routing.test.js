@@ -13,5 +13,5 @@ const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
   assert.equal(sends,0); assert.equal(location.href,'https://github.com/example/project/pull/1#discussion_r1');
   location.href='https://github.com/example/project/pull/1';await callback();assert.equal(sends,0);
   location.href='https://github.com/example/project/pull/1?prviewer_open=1';await callback();assert.equal(sends,1);
-  console.log('PASS: browser bypass persists in the tab; explicit Slack action overrides it');
+  console.log('PASS: browser bypass persists in the tab; explicit open action overrides it');
 })().catch(error=>{console.error(error);process.exitCode=1});

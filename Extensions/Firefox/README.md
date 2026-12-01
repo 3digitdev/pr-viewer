@@ -6,7 +6,7 @@ For app, signed extension, and bridge installation, follow the [main README](../
 
 For development only, load this directory’s `manifest.json` through `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on**. It lasts until Firefox restarts. Changed runtime files require a new Mozilla-signed version for permanent installation.
 
-The toolbar popup pauses automatic opening and can explicitly open the current PR. Slack’s Open button uses `prviewer_open=1` and still works while automatic opening is paused. PR Viewer’s GitHub buttons use `prviewer_browser=1`; the extension removes that marker and keeps the PR in Firefox, including reloads for that PR in the same tab.
+The toolbar popup pauses automatic opening and can explicitly open the current PR. Explicit app-opening links use `prviewer_open=1` and still works while automatic opening is paused. PR Viewer’s GitHub buttons use `prviewer_browser=1`; the extension removes that marker and keeps the PR in Firefox, including reloads for that PR in the same tab.
 
 Permissions: GitHub URLs via the content script, local preferences via storage, the active tab when clicking the toolbar button, and communication with the allowlisted local native host. No analytics, remote backend, page-content collection, or GitHub token. The browser’s permission prompt allows more access than the script actually uses; inspect the source before installation.
 
