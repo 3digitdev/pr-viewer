@@ -41,6 +41,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try recognizesGitHubRemotes()
         try await repositoryLocationsArePortable()
         try editorThemesLoadFromConfiguredFiles()
+        try intelliJImportsConfiguredSchemeAndInheritance()
         try packagedResourcesResolveWithoutBuildDirectory()
         updaterDetectsUnfinishedWork()
         mermaidDetectsDiagramsAndEscapesRepositoryText()
@@ -108,7 +109,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 69 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 70 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1232,4 +1233,41 @@ func mermaidDetectsDiagramsAndEscapesRepositoryText() {
     let html = MermaidDocument.html(malicious, dark: true)
     precondition(!html.contains(malicious))
     precondition(html.contains("securityLevel:'strict'") && html.contains("connect-src 'none'") && html.contains("theme:'dark'"))
+}
+
+func intelliJImportsConfiguredSchemeAndInheritance() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: home) }
+    let config = home.appendingPathComponent("Library/Application Support/JetBrains/IntelliJIdea2026.3")
+    func write(_ path: String, _ source: String) throws {
+        let file = config.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(source.utf8).write(to: file)
+    }
+    try write("options/colors.scheme.xml", #"<application><component name="EditorColorsManagerImpl"><global_color_scheme name="_@user_Custom"/></component></application>"#)
+    try write("colors/Base.icls", #"<scheme name="Base"><colors><option name="LINE_NUMBERS_COLOR" value="123456"/></colors><attributes><option name="TEXT"><value><option name="FOREGROUND" value="0"/><option name="BACKGROUND" value="FAFAFA"/></value></option><option name="DEFAULT_STRING"><value><option name="FOREGROUND" value="112233"/></value></option><option name="DEFAULT_KEYWORD"><value><option name="FOREGROUND" value="FF00FF"/><option name="FONT_TYPE" value="3"/></value></option></attributes></scheme>"#)
+    try write("colors/Custom.icls", #"<scheme name="_@user_Custom" parent_scheme="Base"><attributes><option name="DEFAULT_STRING" baseAttributes="DEFAULT_KEYWORD"/></attributes></scheme>"#)
+    let imported = try IntelliJSyntaxTheme.load(home: home, applicationRoots: [])
+    precondition(imported.name == "Custom")
+    precondition(imported.style["editor.foreground"] as? String == "#000000")
+    precondition(imported.style["editor.background"] as? String == "#FAFAFA")
+    let syntax = imported.style["syntax"] as! [String: [String: Any]]
+    precondition(syntax["string"]?["color"] as? String == "#FF00FF")
+    precondition(syntax["string"]?["font_style"] as? String == "italic")
+    try write("colors/Base.icls", #"<scheme name="Base" parent_scheme="_@user_Custom"/>"#)
+    do { _ = try IntelliJSyntaxTheme.load(home: home, applicationRoots: []); preconditionFailure("Cycles must fail") } catch is EditorThemeImport.Failure {}
+    // Exercise actual JAR extraction and the built-in Default scheme container.
+    let app = home.appendingPathComponent("IntelliJ IDEA.app")
+    let library = app.appendingPathComponent("Contents/lib")
+    try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+    let resource = home.appendingPathComponent("DefaultColorSchemesManager.xml")
+    try Data(#"<component name="DefaultColorSchemesManager"><scheme name="Default"><attributes><option name="DEFAULT_STRING"><value><option name="FOREGROUND" value="008000"/></value></option></attributes></scheme></component>"#.utf8).write(to: resource)
+    let zip = Process(); zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+    zip.arguments = ["-q", "-j", library.appendingPathComponent("resources.jar").path, resource.path]
+    try zip.run(); zip.waitUntilExit(); precondition(zip.terminationStatus == 0)
+    try write("colors/Custom.icls", #"<scheme name="_@user_Custom" parent_scheme="Default"/>"#)
+    let bundled = try IntelliJSyntaxTheme.load(home: home, applicationRoots: [app])
+    precondition(bundled.style["editor.background"] as? String == "#FFFFFF")
+    precondition((bundled.style["syntax"] as? [String: [String: Any]])?["string"]?["color"] as? String == "#008000")
+    do { _ = try IntelliJSyntaxTheme.scheme(Data(#"<!DOCTYPE scheme SYSTEM "file:///etc/passwd"><scheme name="Bad"/>"#.utf8)); preconditionFailure("External entities must fail") } catch is EditorThemeImport.Failure {}
 }

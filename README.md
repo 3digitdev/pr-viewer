@@ -51,7 +51,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 
 Works with GitHub.com personal and organization repositories through your own GitHub CLI access. GitHub Enterprise is not supported. Drafts and reviewed-file progress last for the current app session and clear on approval, confirmed merge, or shutdown. Saved filters persist.
 
-Use **Appearance → Diff syntax highlighting…** to copy the current Zed, VS Code, or Neovim syntax colors for diffs and code blocks. This does not change the app’s light/dark appearance. Click **Import syntax colors** again after changing your editor theme, or **Use Code Gem** to reset. Imports stay local. Zed/VS Code read local settings and installed theme files; Neovim briefly runs your configuration headlessly. VS Code currently uses its default local profile; semantic-token rules and editor-specific syntax categories may differ.
+Use **Appearance → Diff syntax highlighting…** to copy the current Zed, VS Code, Neovim, or IntelliJ IDEA syntax colors for diffs and code blocks. This does not change the app’s light/dark appearance. Click **Import syntax colors** again after changing your editor theme, or **Use Code Gem** to reset. Imports stay local. Zed/VS Code read local settings and installed theme files; Neovim briefly runs your configuration headlessly. IntelliJ reads the most recently saved IDEA color-scheme settings, user `.icls` schemes, and installed IDE/plugin schemes with inheritance. VS Code currently uses its default local profile; semantic-token rules and editor-specific syntax categories may differ.
 
 If the app crashes, share the macOS crash report from `~/Library/Logs/DiagnosticReports/` and `~/Library/Application Support/PR Viewer/Diagnostics/events.log`. When the app opens, **Diagnostics → Include latest macOS crash report → Copy Report** collects both. Review reports for private repository names and paths before sharing.
 
@@ -102,7 +102,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 69 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 70 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 

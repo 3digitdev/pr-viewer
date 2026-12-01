@@ -71,6 +71,9 @@ enum EditorThemeImport {
                 }
             }
             style["syntax"] = syntax
+        } else if editor == "IntelliJ IDEA" {
+            let imported = try IntelliJSyntaxTheme.load(home: home)
+            name = imported.name; style = imported.style
         } else {
             let paths = (ProcessInfo.processInfo.environment["PATH"] ?? "").components(separatedBy: ":") + ["/opt/homebrew/bin", "/usr/local/bin"]
             guard let executable = paths.map({ URL(fileURLWithPath: $0).appendingPathComponent("nvim") }).first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else { throw Failure(message: "Neovim wasn’t found on PATH or in Homebrew.") }
@@ -147,7 +150,7 @@ struct EditorSyntaxThemePicker: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Diff syntax highlighting").font(.headline)
             Text("Import your editor’s syntax colors for diffs and code blocks. This does not change the app’s light or dark appearance.").font(.callout).foregroundStyle(.secondary)
-            Picker("Editor", selection: $editor) { ForEach(["Zed", "VS Code", "Neovim"], id: \.self) { Text($0) } }
+            Picker("Editor", selection: $editor) { ForEach(["Zed", "VS Code", "Neovim", "IntelliJ IDEA"], id: \.self) { Text($0) } }
             Text(editor == "Neovim" ? "Loads your Neovim configuration in a short-lived headless process to read its highlight colors." : "Reads syntax colors from your editor’s local settings and installed themes.").font(.callout).foregroundStyle(.secondary)
             Text(status).font(.callout).textSelection(.enabled)
             HStack {
