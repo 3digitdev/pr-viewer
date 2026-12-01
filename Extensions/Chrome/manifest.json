@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "PR Viewer",
+  "version": "0.1.0",
+  "description": "Open pull requests for repositories used in PR Viewer, keeping Chrome as your default browser.",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://github.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*/*/pull/*"
+      ],
+      "js": [
+        "policy.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "PR Viewer",
+    "default_popup": "popup.html"
+  },
+  "minimum_chrome_version": "120"
+}

@@ -47,6 +47,24 @@ Open a repository in PR Viewer, then click one of its PR links in Firefox. Firef
 
 The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-integrations.zip) also bundles the signed XPI, bridge script, and optional Slack service. In that ZIP the script is `Firefox/install-host.py`.
 
+### Chrome (optional)
+
+1. Download the [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-integrations.zip), unzip it, and keep the folder somewhere permanent.
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select its **Chrome** folder. Copy the extension’s ID.
+3. Create `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/local.prviewer.json` using the Firefox JSON above, replacing `allowed_extensions` with:
+
+   ```json
+   "allowed_origins": ["chrome-extension://YOUR_EXTENSION_ID/"]
+   ```
+
+   **Optional script instead** (Python 3):
+
+   ```sh
+   python3 Chrome/install-host.py --app '/Applications/PR Viewer.app' --extension-id YOUR_EXTENSION_ID
+   ```
+
+Open a repository in PR Viewer, then click its PR links in Chrome. Routing, pause, and browser bypass work like Firefox. This version is loaded locally; it is not yet on the Chrome Web Store. From a repo clone, use `Extensions/Chrome` instead of `Chrome` in these steps.
+
 ## Features
 
 - Fast PR search with **⌘K**, author/reviewer/team filters, and saved filter sets.
