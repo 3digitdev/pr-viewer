@@ -8,13 +8,13 @@
 
 ## Install the preview
 
-1. Download `PR-Viewer-0.16.1-macOS-arm64.dmg` from [Releases](https://github.com/3digitdev/pr-viewer/releases).
-2. Open the disk image and drag **PR Viewer.app** into **Applications**. Quit an older copy before replacing it, then eject the disk image.
+1. [Download the pre-built app ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-0.16.1-macOS-arm64.zip). **No Xcode, Swift, or building is required.**
+2. Double-click the ZIP to extract **PR Viewer.app**, then move it into **Applications**. Quit an older copy before replacing it.
 3. Launch **/Applications/PR Viewer.app**.
 
 **This preview is ad-hoc signed and is not Apple Developer ID signed or notarized.** macOS may block its first launch. Review [Apple's guidance](https://support.apple.com/en-us/102445) before deciding whether to allow it through System Settings → Privacy & Security. Managed company Macs may prevent installation. Building from source is an alternative; no installer disables security controls. Future notarized releases will remove this limitation.
 
-The ZIP asset contains the same app if you prefer extracting and copying it manually. There is no auto-updater yet. Download a later release and replace the app to update. SHA-256 checksums are provided in `SHA256SUMS.txt`.
+The optional DMG asset contains the same pre-built app with a drag-to-Applications shortcut. There is no auto-updater yet. Download a later release and replace the app to update. SHA-256 checksums are provided in `SHA256SUMS.txt`.
 
 ## Connect GitHub
 

@@ -8,7 +8,9 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 ## Install a release
 
-Download the Apple Silicon preview from [GitHub Releases](https://github.com/3digitdev/pr-viewer/releases). See [INSTALL.md](INSTALL.md) for requirements, setup, optional Firefox integration, and the signing limitations of this preview.
+**[Download the pre-built Mac app (ZIP)](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-0.16.1-macOS-arm64.zip)** — unzip it, then move **PR Viewer.app** to **Applications**. No Xcode, Swift, or compilation is needed. Requires Apple Silicon and macOS 14+.
+
+The ZIP contains only the ready-to-run application bundle. macOS applications are folders internally, so they are packaged as ZIPs for downloading. A DMG is also available on [GitHub Releases](https://github.com/3digitdev/pr-viewer/releases). See [INSTALL.md](INSTALL.md) for GitHub setup and this preview’s signing limitations.
 
 ## Connect a repository
 
