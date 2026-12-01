@@ -406,9 +406,15 @@ let fixtures: [PullRequest] = [
         async let changed: [APIFile] = api.all("/repos/\(reference.repository)/pulls/\(reference.number)/files")
         let (pull, files) = try await (detail, changed)
         guard epoch == detailEpoch, !Task.isCancelled else { throw CancellationError() }
+        // Discover the stack alongside file preparation, but keep the PR loading
+        // until both complete so navigation never appears after the diff is ready.
+        let stackReference = PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested, files: [], head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body)
+        async let stack: () = loadStack(stackReference)
         let metadataTime = Date().timeIntervalSince(started)
         let preparedKey = account + "|" + reference.id + "|" + pull.head.sha + "|" + pull.base.sha
         if let cached = preparedPRFiles[preparedKey] {
+            await stack
+            guard epoch == detailEpoch, !Task.isCancelled else { throw CancellationError() }
             Diagnostics.shared.record("PERF PR \(reference.id): prepared cache hit, \(Int(metadataTime * 1000)) ms", level: "PERF")
             return PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested, files: cached, head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body, additions: pull.additions, deletions: pull.deletions, createdAt: pull.created_at, closedAt: pull.closed_at)
         }
@@ -458,6 +464,7 @@ let fixtures: [PullRequest] = [
             }
             return total
         }
+        await stack
         guard epoch == detailEpoch, !Task.isCancelled else { throw CancellationError() }
         let newBytes = size(changedFiles)
         if preparedPRFiles.count >= 8 || preparedPRFiles.values.reduce(0, { $0 + size($1) }) + newBytes > 64_000_000 { preparedPRFiles.removeAll() }
@@ -844,7 +851,7 @@ struct ReviewWorkspace: View {
                 if !store.demo && !store.busy && visiblePRs.isEmpty { Text(store.hasSearchResults ? "No matching pull requests" : "No PRs loaded. Refresh or open a PR.").font(.caption).foregroundStyle(AppTheme.secondary) }
             }.padding().background(AppTheme.surface)
                 .overlay(alignment: .trailing) { Rectangle().fill(AppTheme.divider).frame(width: 1).ignoresSafeArea(.container, edges: .top).allowsHitTesting(false) }
-                .frame(minWidth: 230, idealWidth: 270, maxWidth: 400)
+                .frame(minWidth: 200, idealWidth: 230, maxWidth: 400)
             } else {
                 collapsedPane("Show PR sidebar", icon: "sidebar.left") { sidebarCollapsed = false }
             }
@@ -951,7 +958,7 @@ struct ReviewWorkspace: View {
                         if isLoadingPR { ProgressView("Loading files…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     }
 
-            }.background(AppTheme.surface).frame(minWidth: 550, idealWidth: 675, maxWidth: 1000)
+            }.background(AppTheme.surface).frame(minWidth: 200, idealWidth: 250, maxWidth: 1000)
             } else {
                 collapsedPane("Show file tree", icon: "folder") { treeCollapsed = false }
             }
@@ -1003,7 +1010,7 @@ struct ReviewWorkspace: View {
                     }
                 }.padding(.horizontal, 12).padding(.vertical, 8)
                 if isLoadingPR {
-                    ProgressView("Loading diff…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView("Loading PR…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if detailTab == "Description" {
                     PRDescriptionView(pr: pr)
                 } else if detailTab == "Stack" {
@@ -1105,9 +1112,7 @@ struct ReviewWorkspace: View {
             workspaceReady = true
         }
         .task(id: pr.id + pr.head) {
-            async let stack: () = store.loadStack(pr)
-            async let review: () = store.loadMyReview(pr)
-            _ = await (stack, review)
+            await store.loadMyReview(pr)
         }
         .onChange(of: pr.id) { _, _ in
             if detailTab == "Stack" && store.stack(pr) == nil { detailTab = "Diff" }

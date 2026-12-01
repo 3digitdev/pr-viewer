@@ -238,18 +238,18 @@ private struct StackMemberCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button { open(member.number, "Stack") } label: {
-                    Text("#\(String(member.number))  " + member.title).fontWeight(.semibold).multilineTextAlignment(.leading)
-                }.buttonStyle(.plain)
+                Text("#\(String(member.number))  " + member.title).fontWeight(.semibold).multilineTextAlignment(.leading)
                 Spacer()
                 if current { Text("Current").font(.caption).foregroundStyle(AppTheme.success) }
                 Text(member.publication).font(.caption).foregroundStyle(AppTheme.secondary)
-            }
+            }.allowsHitTesting(false)
             HStack(spacing: 16) {
                 Label(member.ci == "NONE" ? "No CI" : "CI: " + member.ci.replacingOccurrences(of: "_", with: " ").capitalized,
                       systemImage: member.ci == "SUCCESS" ? "checkmark.circle" : ["FAILURE", "ERROR"].contains(member.ci) ? "xmark.circle" : "clock")
                     .foregroundStyle(member.ci == "SUCCESS" ? AppTheme.success : ["FAILURE", "ERROR"].contains(member.ci) ? .red : AppTheme.secondary)
+                    .allowsHitTesting(false)
                 Label(member.reviewLabel, systemImage: member.reviewDecision == "APPROVED" ? "checkmark.seal" : "person.crop.circle")
+                    .allowsHitTesting(false)
                 Spacer()
                 Button { comments.toggle() } label: {
                     Label("\(member.comments.totalCount) comments · \(member.reviewThreads.totalCount) threads", systemImage: "bubble.left.and.bubble.right")
@@ -257,7 +257,19 @@ private struct StackMemberCard: View {
                 .disabled(member.comments.totalCount == 0 && member.reviewThreads.totalCount == 0)
             }.font(.caption)
             if comments { StackComments(store: store, pr: member.pull(repository: repository)) }
-        }.padding(12).background(current ? AppTheme.selected : AppTheme.subtle, in: RoundedRectangle(cornerRadius: 8))
+        }.padding(12)
+            .background {
+                // A separate background button makes the entire card actionable
+                // without nesting the comments controls inside another button.
+                Button { open(member.number, "Stack") } label: {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(current ? AppTheme.selected : AppTheme.subtle)
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open PR #\(String(member.number)): " + member.title)
+                .help("Open PR #\(String(member.number))")
+            }
     }
 }
 struct StackIssueComment: Decodable, Identifiable { let id: Int; let body: String; let user: APIUser; let html_url: String }

@@ -10,7 +10,7 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 Requires **Apple Silicon and macOS 14+**.
 
-1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.17.0/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
+1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.17.1/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
 2. Install and authenticate GitHub CLI (skip if already set up):
 
    ```sh
@@ -23,7 +23,7 @@ Requires **Apple Silicon and macOS 14+**.
 Or install the pre-built app from Terminal (quit any running copy first):
 
 ```sh
-gh release download v0.17.0 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
+gh release download v0.17.1 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
 ```
 
 No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
