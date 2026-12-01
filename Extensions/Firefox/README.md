@@ -2,7 +2,7 @@
 
 Firefox remains the default browser. The extension notices GitHub PR URLs and sends only the URL to a small local native host. That host accepts only PRs belonging to repositories explicitly opened in PR Viewer. It neither reads page text nor calls GitHub. A successfully routed PR tab closes after the app handoff; other tabs stay open.
 
-For app, signed extension, and bridge installation, follow the [main README](../../README.md#firefox-optional). The approved XPI is included under `signed/` and copied unchanged into release downloads.
+For app, signed extension, and bridge installation, follow the [main README](../../README.md#browser-extensions-optional). The approved XPI is included under `signed/` and copied unchanged into release downloads.
 
 For development only, load this directory’s `manifest.json` through `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on**. It lasts until Firefox restarts. Changed runtime files require a new Mozilla-signed version for permanent installation.
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PR Viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open pull requests for repositories used in PR Viewer, keeping Chrome as your default browser.",
   "permissions": [
     "nativeMessaging",
@@ -30,5 +30,6 @@
     "default_title": "PR Viewer",
     "default_popup": "popup.html"
   },
-  "minimum_chrome_version": "120"
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1apbfcyoKGdz+BZcy1LshiPyuHP40KDq+3yb8Yb1orxcp8OVh2+1pykYunCgI9rpswF1fk1nQ5JfchxWRH+54loqic+6Mf8JvnANQ8TnivLblKeLiGvaf4z9nPL9YBG5Ndf/42ydBMqrSYIFpj64iZZgmOy6UhnZA9WihdWDgrQGTLbHG4hpRfItOO6BTAs66PlI3R/5hu580Zbmvsh+W3krJuPu/NvmbmPfq9lXk60Ljw3W/Z5dHdB5LUtREKgd2TrFWgeBCJzFCZA2F/datQ8O9bxuoKM7KP7AkZngLjRiWd898PpsbZbeiPWTBWyVhY/JmJoFoYZEfCpXdDKX6wIDAQAB"
 }

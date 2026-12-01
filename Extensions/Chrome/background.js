@@ -35,3 +35,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender).then(sendResponse, () => sendResponse({opened: false, reason: 'host-unavailable'}));
   return true;
 });
+
+// Let PR Viewer confirm that this approved browser extension can reach its bridge.
+function announceConnection() {
+  chrome.runtime.sendNativeMessage('local.prviewer', {operation: 'ping'})
+    .catch(() => console.info('PR Viewer bridge is not configured yet.'));
+}
+chrome.runtime.onInstalled?.addListener(announceConnection);
+chrome.runtime.onStartup?.addListener(announceConnection);

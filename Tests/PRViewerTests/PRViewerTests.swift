@@ -43,6 +43,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try editorThemesLoadFromConfiguredFiles()
         try packagedResourcesResolveWithoutBuildDirectory()
         updaterDetectsUnfinishedWork()
+        try browserSetupPreparesBothBrowsers()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
         try graphErrorsRejectPartialSuccess()
@@ -106,7 +107,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 67 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 68 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1179,4 +1180,43 @@ func packagedResourcesResolveWithoutBuildDirectory() throws {
     store.posting = false; store.busy = true; precondition(AppUpdateSafety.busy)
     store.busy = false; store.replyEditorCount = 1; precondition(AppUpdateSafety.busy)
     store.replyEditorCount = 0; precondition(!AppUpdateSafety.busy)
+}
+
+func browserSetupPreparesBothBrowsers() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: home) }
+    let app = home.appendingPathComponent("Apps With Spaces/PR Viewer.app")
+    let host = app.appendingPathComponent("Contents/Helpers/PR Viewer Firefox Host")
+    try FileManager.default.createDirectory(at: host.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("#!/bin/sh\nexit 0\n".utf8).write(to: host)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: host.path)
+    let resources = home.appendingPathComponent("Bundled Extensions")
+    for browser in BrowserExtensionInstaller.Browser.allCases {
+        let folder = resources.appendingPathComponent(browser.title)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if browser == .chrome {
+            for name in BrowserExtensionInstaller.runtimeFiles {
+                let data = name == "manifest.json" ? Data(#"{"key":"aGVsbG8="}"#.utf8) : Data("fixture".utf8)
+                try data.write(to: folder.appendingPathComponent(name))
+            }
+        } else { try Data("signed fixture, byte-for-byte".utf8).write(to: folder.appendingPathComponent("PR-Viewer-Firefox-0.1.1.xpi")) }
+        let prepared = try BrowserExtensionInstaller.prepare(browser, app: app, resources: resources, home: home)
+        precondition(FileManager.default.fileExists(atPath: prepared.path))
+        precondition(BrowserExtensionInstaller.bridgeReady(browser, app: app, home: home))
+        let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: BrowserExtensionInstaller.registration(browser, home: home))) as! [String: Any]
+        precondition(manifest["path"] as? String == host.resolvingSymlinksInPath().path)
+        if browser == .chrome {
+            // SHA-256 of "hello", first 16 bytes translated to Chrome's a-p alphabet.
+            let id = try BrowserExtensionInstaller.chromeID(manifest: Data(#"{"key":"aGVsbG8="}"#.utf8))
+            precondition(id == "cmpcenlkfplakdaocgoidlckmfljocjo")
+            precondition(manifest["allowed_origins"] as? [String] == ["chrome-extension://" + id + "/"])
+        } else {
+            let copied = try Data(contentsOf: prepared)
+            precondition(copied == Data("signed fixture, byte-for-byte".utf8))
+            precondition(manifest["allowed_extensions"] as? [String] == ["prviewer@local.reviewdesk"])
+        }
+        _ = try BrowserExtensionInstaller.prepare(browser, app: app, resources: resources, home: home)
+    }
+    do { _ = try BrowserExtensionInstaller.chromeID(manifest: Data("{}".utf8)); preconditionFailure("Missing stable key must fail") }
+    catch is GitHubFailure {}
 }

@@ -643,6 +643,7 @@ let fixtures: [PullRequest] = [
             .defaultSize(width: 1440, height: 900)
             .commands {
                 CommandGroup(after: .appInfo) {
+                    Button("Browser Extensions…") { BrowserExtensionSetup.show() }
                     Button("Check for Updates…") { appUpdater.checkForUpdates() }
                         .disabled(!appUpdater.canCheckForUpdates)
                 }

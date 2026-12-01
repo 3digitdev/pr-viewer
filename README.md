@@ -28,48 +28,16 @@ gh release download v0.16.3 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | dit
 
 No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
 
-### Firefox (optional)
+### Browser extensions (optional)
 
-1. [Download the Mozilla-signed extension](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-Firefox-0.1.1.xpi). In Firefox, open `about:addons` → gear → **Install Add-on From File…** → select the XPI.
-2. Create `~/Library/Application Support/Mozilla/NativeMessagingHosts/local.prviewer.json` (create the folders if needed):
+In the next release/source builds, choose **PR Viewer → Browser Extensions…**:
 
-   ```json
-   {
-     "name": "local.prviewer",
-     "description": "Open eligible PRs in PR Viewer",
-     "path": "/Applications/PR Viewer.app/Contents/Helpers/PR Viewer Firefox Host",
-     "type": "stdio",
-     "allowed_extensions": ["prviewer@local.reviewdesk"]
-   }
-   ```
+- **Firefox:** click **Install in Firefox…** and approve the browser prompt. The app includes the signed extension and registers its bridge.
+- **Chrome:** click **Set up Chrome…**, enable **Developer mode → Load unpacked**, then paste the folder path the app copied. The bridge and extension ID are automatic.
 
-   **Optional script instead:** from a clone of this repo, run:
+No Terminal commands, separate downloads, or manifest editing. Your default browser stays unchanged; only repositories opened in PR Viewer are routed. The setup window shows bridge/connection status and can disable the bridge. Browser approval is still required. Firefox 140+ and Chrome 120+ supported. Older manually installed Chrome copies should be removed to avoid duplicates.
 
-   ```sh
-   python3 Extensions/Firefox/install-host.py --app '/Applications/PR Viewer.app'
-   ```
-
-Open a repository in PR Viewer, then click one of its PR links in Firefox. Firefox stays your default browser; only repositories opened in the app are routed. The app’s **GitHub** button bypasses routing. If you move the app, update the bridge path or rerun the script. Firefox 140+ required; no Mozilla account or temporary-add-on setup needed.
-
-The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-integrations.zip) also bundles the signed Firefox XPI, Chrome extension, and bridge scripts. In that ZIP the script is `Firefox/install-host.py`.
-
-### Chrome (optional)
-
-1. Download the [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-integrations.zip), unzip it, and keep the folder somewhere permanent.
-2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select its **Chrome** folder. Copy the extension’s ID.
-3. Create `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/local.prviewer.json` using the Firefox JSON above, replacing `allowed_extensions` with:
-
-   ```json
-   "allowed_origins": ["chrome-extension://YOUR_EXTENSION_ID/"]
-   ```
-
-   **Optional script instead** (Python 3):
-
-   ```sh
-   python3 Chrome/install-host.py --app '/Applications/PR Viewer.app' --extension-id YOUR_EXTENSION_ID
-   ```
-
-Open a repository in PR Viewer, then click its PR links in Chrome. Routing, pause, and browser bypass work like Firefox. This version is loaded locally; it is not yet on the Chrome Web Store. From a repo clone, use `Extensions/Chrome` instead of `Chrome` in these steps.
+Version 0.16.3 does not include this setup window; it arrives with the next release.
 
 ## Features
 
@@ -135,7 +103,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 67 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 68 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 
