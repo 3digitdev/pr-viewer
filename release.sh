@@ -13,7 +13,7 @@ trap '/bin/rm -rf "$stage"' EXIT
 /bin/ln -s /Applications "$stage/Applications"
 /bin/cp INSTALL.md "$stage/INSTALL.md"
 /usr/bin/codesign --verify --deep --strict "$stage/PR Viewer.app"
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$stage/PR Viewer.app" "$release_dir/PR-Viewer-$version-macOS-$architecture.zip"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$stage/PR Viewer.app" "$release_dir/PR.Viewer.zip"
 /usr/bin/hdiutil create -volname 'PR Viewer' -srcfolder "$stage" -format UDZO -ov "$release_dir/PR-Viewer-$version-macOS-$architecture.dmg"
 /bin/cp INSTALL.md "$release_dir/INSTALL.md"
 python3 - "$release_dir" <<'PY'
