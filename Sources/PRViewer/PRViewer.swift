@@ -623,6 +623,7 @@ let fixtures: [PullRequest] = [
     @NSApplicationDelegateAdaptor(PRViewerApplicationDelegate.self) private var applicationDelegate
     @AppStorage("appAppearance") private var appearance = "dark"
     @State private var syntaxThemeRevision = 0
+    @StateObject private var appUpdater = AppUpdater()
     private func applyAppearance() {
         NSApp.appearance = appearance == "system" ? nil : NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)
         for window in NSApp.windows { window.backgroundColor = NSColor(AppTheme.surface) }
@@ -641,6 +642,10 @@ let fixtures: [PullRequest] = [
             .windowStyle(.hiddenTitleBar)
             .defaultSize(width: 1440, height: 900)
             .commands {
+                CommandGroup(after: .appInfo) {
+                    Button("Check for Updates…") { appUpdater.checkForUpdates() }
+                        .disabled(!appUpdater.canCheckForUpdates)
+                }
                 ReviewMenuCommands()
                 CommandMenu("Appearance") {
                     Button("Use editor theme…") { EditorSyntaxTheme.show() }
@@ -1036,7 +1041,11 @@ struct ReviewWorkspace: View {
         }
         .onChange(of: incomingLink.pending) { _, _ in openIncomingLink() }
         .onChange(of: canOpenIncomingLink) { _, ready in if ready { openIncomingLink() } }
+        .onChange(of: target != nil || showReview || store.replyEditorCount > 0, initial: true) { _, editing in
+            AppUpdateSafety.editorOpen = editing
+        }
         .task {
+            AppUpdateSafety.store = store
             guard !workspaceReady else { return }
             await store.restore()
             if !store.demo {

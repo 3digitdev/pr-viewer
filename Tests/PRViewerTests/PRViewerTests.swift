@@ -42,6 +42,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try await repositoryLocationsArePortable()
         try editorThemesLoadFromConfiguredFiles()
         try packagedResourcesResolveWithoutBuildDirectory()
+        updaterDetectsUnfinishedWork()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
         try graphErrorsRejectPartialSuccess()
@@ -105,7 +106,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 66 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 67 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1150,4 +1151,32 @@ func packagedResourcesResolveWithoutBuildDirectory() throws {
     let file = resources.appendingPathComponent("code-gem.json")
     try Data("{}".utf8).write(to: file)
     precondition(AppResources.url("code-gem", extension: "json", bundle: bundle)?.standardizedFileURL == file.standardizedFileURL)
+}
+
+@MainActor func updaterDetectsUnfinishedWork() {
+    let suite = "PRViewerUpdaterTests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    precondition(!AppUpdateSafety.hasDrafts(defaults: defaults))
+    defaults.set("  ", forKey: "reviewSummary.account.repo#1")
+    precondition(!AppUpdateSafety.hasDrafts(defaults: defaults))
+    defaults.set("Unfinished summary", forKey: "reviewSummary.account.repo#1")
+    precondition(AppUpdateSafety.hasDrafts(defaults: defaults))
+    defaults.removeObject(forKey: "reviewSummary.account.repo#1")
+    let draft = ReviewComment(pr: "example/project#1", account: "other-account", commit: "abc", file: "test.swift", line: 1, side: "RIGHT", body: "Draft", posted: false)
+    defaults.set(try! JSONEncoder().encode([draft]), forKey: "localComments.v2")
+    precondition(AppUpdateSafety.hasDrafts(defaults: defaults))
+    var posted = draft; posted.posted = true
+    defaults.set(try! JSONEncoder().encode([posted]), forKey: "localComments.v2")
+    precondition(!AppUpdateSafety.hasDrafts(defaults: defaults))
+    defaults.set(Data("invalid".utf8), forKey: "localComments.v2")
+    precondition(AppUpdateSafety.hasDrafts(defaults: defaults))
+    let oldStore = AppUpdateSafety.store; let oldEditor = AppUpdateSafety.editorOpen
+    defer { AppUpdateSafety.store = oldStore; AppUpdateSafety.editorOpen = oldEditor }
+    let store = ReviewStore(); AppUpdateSafety.store = store
+    AppUpdateSafety.editorOpen = true; precondition(AppUpdateSafety.busy)
+    AppUpdateSafety.editorOpen = false; store.posting = true; precondition(AppUpdateSafety.busy)
+    store.posting = false; store.busy = true; precondition(AppUpdateSafety.busy)
+    store.busy = false; store.replyEditorCount = 1; precondition(AppUpdateSafety.busy)
+    store.replyEditorCount = 0; precondition(!AppUpdateSafety.busy)
 }

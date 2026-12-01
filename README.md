@@ -88,6 +88,8 @@ Use **Appearance → Use editor theme…** to copy the current Zed, VS Code, or 
 
 If the app crashes, share the macOS crash report from `~/Library/Logs/DiagnosticReports/` and `~/Library/Application Support/PR Viewer/Diagnostics/events.log`. When the app opens, **Diagnostics → Include latest macOS crash report → Copy Report** collects both. Review reports for private repository names and paths before sharing.
 
+Source builds now include **PR Viewer → Check for Updates…**. Updates are downloaded and verified by Sparkle, then installed on request. Automatic updates are off. Editors/ongoing work block restart, and unfinished drafts require confirmation. Existing releases need one manual upgrade to the first updater-enabled release when it is published.
+
 ## Build from source
 
 ### Prerequisites
@@ -95,7 +97,7 @@ If the app crashes, share the macOS crash report from `~/Library/Logs/Diagnostic
 - A Mac running **macOS 14 or later**.
 - A **Swift 6.2 or newer compatible toolchain**, available through Xcode or an installed Swift toolchain, plus the macOS SDK and command-line tools. Select the intended toolchain with `xcode-select`/`DEVELOPER_DIR` if more than one is installed.
 - `git` for local repository integration; **GitHub CLI (`gh`)** for the recommended authentication flow. Both must be usable from Terminal. The app discovers `gh` in standard Homebrew/system locations.
-- No third-party Swift package dependencies, Node.js runtime, paid Apple developer account, or custom font installation is required for a local build.
+- SwiftPM downloads the pinned Sparkle updater dependency. No Node.js runtime, paid Apple developer account, or custom font installation is required for a local build.
 
 Confirm the environment:
 
@@ -133,7 +135,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 66 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 67 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 

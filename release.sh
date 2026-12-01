@@ -31,5 +31,8 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
             if file.is_file() and '__pycache__' not in file.parts and file.suffix != '.pyc':
                 archive.write(file, str(Path(parent.name) / file.relative_to(parent)))
 PY
-(cd "$release_dir" && /usr/bin/shasum -a 256 *.dmg *.zip *.xpi INSTALL.md > SHA256SUMS.txt)
+# Signing stays local. Publishing the release/feed is a separate, explicit step.
+python3 Tools/Updates/make-feed.py "$release_dir"
+python3 Tools/Updates/check-feed.py "$release_dir"
+(cd "$release_dir" && /usr/bin/shasum -a 256 *.dmg *.zip *.xpi appcast.xml INSTALL.md > SHA256SUMS.txt)
 printf '\nRelease artifacts: %s\n' "$release_dir"

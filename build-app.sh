@@ -13,6 +13,10 @@ cp Design/PRViewer.icns "$app_dir/Contents/Resources/PRViewer.icns"
 for resource in code-gem github-emoji; do
     cp "$bin_dir/PRViewer_PRViewer.bundle/$resource.json" "$app_dir/Contents/Resources/$resource.json"
 done
+sparkle_dir="$PWD/.build/artifacts/sparkle/Sparkle"
+mkdir -p "$app_dir/Contents/Frameworks"
+ditto "$sparkle_dir/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$app_dir/Contents/Frameworks/Sparkle.framework"
+cp "$sparkle_dir/LICENSE" "$app_dir/Contents/Resources/Sparkle-LICENSE"
 router_dir="$app_dir/Contents/Helpers/PR Viewer Link Router.app"
 mkdir -p "$router_dir/Contents/MacOS"
 cp Packaging/LinkRouter-Info.plist "$router_dir/Contents/Info.plist"
