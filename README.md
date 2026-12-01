@@ -40,7 +40,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 ## Features
 
 - Fast PR search with **⌘K**, author/reviewer/team filters, and saved filter sets.
-- Syntax-highlighted unified or split diffs, a file tree, and reviewed-file tracking.
+- Syntax-highlighted unified or split diffs, a file tree, and reviewed-file tracking. Collapse the PR sidebar and file tree independently to give the diff more space.
 - Inline conversations, replies, and resolving threads.
 - Markdown comments, code suggestions, and **Approve / Request changes / Comment** reviews.
 - PR descriptions with offline Mermaid diagrams, CI checks, and stack navigation.

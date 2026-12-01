@@ -694,6 +694,8 @@ struct ReviewWorkspace: View {
             selectedPRStorage = newValue
         }
     }
+    @AppStorage("prSidebarCollapsed") private var sidebarCollapsed = false
+    @AppStorage("fileTreeCollapsed") private var treeCollapsed = false
     @State private var diagramPreview = false
     @State private var rawMarkdownFiles: Set<String> = []
     @State private var selectedFile: String? = "Sources/RepositoryStore.swift"
@@ -762,10 +764,28 @@ struct ReviewWorkspace: View {
             (query.isEmpty || "\(item.title) \(item.repository) \(item.id)".localizedCaseInsensitiveContains(query))
         }
     }
+    private func paneButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: icon).frame(width: 24, height: 24).contentShape(Rectangle()) }
+            .buttonStyle(.plain).foregroundStyle(AppTheme.secondary).help(title).accessibilityLabel(title)
+    }
+    private func collapsedPane(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            paneButton(title, icon: icon, action: action).padding(.top, 12)
+            Spacer(minLength: 0)
+        }.frame(width: 32).frame(maxHeight: .infinity).background(AppTheme.surface)
+    }
+    private func focusPane(_ target: FocusTarget) {
+        if target == .files { treeCollapsed = false } else { sidebarCollapsed = false }
+        DispatchQueue.main.async { focus = target }
+    }
     private var workspaceColumns: some View {
-        NavigationSplitView {
+        HSplitView {
+            if !sidebarCollapsed {
             VStack(alignment: .leading, spacing: 16) {
-                AppSelect(title: "Repository", selection: $repository, options: store.repositories.map { ($0, $0) })
+                HStack(spacing: 6) {
+                    AppSelect(title: "Repository", selection: $repository, options: store.repositories.map { ($0, $0) })
+                    paneButton("Hide PR sidebar", icon: "sidebar.left") { sidebarCollapsed = true }
+                }
                 TextField("Search all PRs…", text: $query)
                     .focused($focus, equals: .search)
                     .help("Search cached open PRs by number, title, author name, or username. Advanced qualifiers and status filters search GitHub.")
@@ -819,15 +839,23 @@ struct ReviewWorkspace: View {
                     }.padding(.vertical, 6).tag(item.id).id(item.id).help(item.title)
                 }.listStyle(.sidebar).scrollContentBackground(.hidden).background(AppTheme.surface).focusable(!visiblePRs.isEmpty).focused($focus, equals: .pullRequests)
                     .onChange(of: selectedPR) { _, id in if let id { proxy.scrollTo(id) } }
+                    .onAppear { if let selectedPR { proxy.scrollTo(selectedPR) } }
                 }
                 if !store.demo && !store.busy && visiblePRs.isEmpty { Text(store.hasSearchResults ? "No matching pull requests" : "No PRs loaded. Refresh or open a PR.").font(.caption).foregroundStyle(AppTheme.secondary) }
             }.padding().background(AppTheme.surface)
                 .overlay(alignment: .trailing) { Rectangle().fill(AppTheme.divider).frame(width: 1).ignoresSafeArea(.container, edges: .top).allowsHitTesting(false) }
-                .toolbar(removing: .sidebarToggle).navigationSplitViewColumnWidth(min: 230, ideal: 270)
-        } content: {
+                .frame(minWidth: 230, idealWidth: 270, maxWidth: 400)
+            } else {
+                collapsedPane("Show PR sidebar", icon: "sidebar.left") { sidebarCollapsed = false }
+            }
+            if !treeCollapsed {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Changed files").font(AppTheme.font(13, weight: .medium)).foregroundStyle(AppTheme.secondary)
+                    HStack {
+                        Text("Changed files").font(AppTheme.font(13, weight: .medium)).foregroundStyle(AppTheme.secondary)
+                        Spacer()
+                        paneButton("Hide file tree", icon: "sidebar.leading") { treeCollapsed = true }
+                    }
                     HStack {
                         Text(isLoadingPR ? "Loading files…" : "\(pr.files.filter { isReviewed($0.id) }.count)/\(pr.files.count) reviewed").font(AppTheme.font(17, weight: .semibold))
                         Spacer()
@@ -909,6 +937,7 @@ struct ReviewWorkspace: View {
                     .onChange(of: store.commentNavigation?.id) { _, _ in
                         if let request = store.commentNavigation, request.pr == pr.id { diagramPreview = false; rawMarkdownFiles.insert(request.file); selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
                     }
+                    .onAppear { if let selectedFile { proxy.scrollTo(selectedFile) } }
                     .onChange(of: selectedFile) { _, id in
                         diagramPreview = false
                         if let id, !id.hasPrefix("folder:") {
@@ -922,8 +951,11 @@ struct ReviewWorkspace: View {
                         if isLoadingPR { ProgressView("Loading files…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     }
 
-            }.background(AppTheme.surface).navigationSplitViewColumnWidth(min: 550, ideal: 675, max: 1000)
-        } detail: {
+            }.background(AppTheme.surface).frame(minWidth: 550, idealWidth: 675, maxWidth: 1000)
+            } else {
+                collapsedPane("Show file tree", icon: "folder") { treeCollapsed = false }
+            }
+            Group {
             if selectedPR == nil {
                 Text("Select a pull request").font(AppTheme.font(15)).foregroundStyle(AppTheme.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(AppTheme.surface)
@@ -1035,6 +1067,7 @@ struct ReviewWorkspace: View {
                 }
                 }
                 Spacer(minLength: 0)
+            }
             }
             }
         }
@@ -1186,9 +1219,9 @@ struct ReviewWorkspace: View {
         return WorkspaceActions(enabled: enabled, refreshEnabled: enabled && !store.demo && !store.busy,
             reviewEnabled: enabled && pr.number > 0 && !pr.files.isEmpty,
             previousPageEnabled: paging && store.page > 1, nextPageEnabled: paging && store.canNextPage,
-            search: { focus = .search }, quickSearch: { showQuickSearch = true },
-            focusPRs: { focus = .pullRequests; if selectedPR == nil { selectedPR = visiblePRs.first?.id } },
-            focusFiles: { focus = .files; if selectedFile == nil { selectedFile = pr.files.first?.id } },
+            search: { focusPane(.search) }, quickSearch: { showQuickSearch = true },
+            focusPRs: { focusPane(.pullRequests); if selectedPR == nil { selectedPR = visiblePRs.first?.id } },
+            focusFiles: { focusPane(.files); if selectedFile == nil { selectedFile = pr.files.first?.id } },
             diff: { focus = nil; detailTab = "Diff" }, conversations: { focus = nil; detailTab = "Conversations" },
             refresh: refreshWorkspace, openURL: { showURL = true }, openRepository: { showRepository = true },
             previousPR: { movePR(-1) }, nextPR: { movePR(1) }, previousFile: { moveFile(-1) }, nextFile: { moveFile(1) },
