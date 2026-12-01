@@ -1,0 +1,33 @@
+<?xml version="1.0" standalone="yes"?>
+<!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+-->
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>PR Viewer</title>
+        <item>
+            <title>0.16.4</title>
+            <pubDate>Tue, 01 Dec 2026 09:51:47 -0600</pubDate>
+            <link>https://github.com/3digitdev/pr-viewer</link>
+            <sparkle:version>20261201.5</sparkle:version>
+            <sparkle:shortVersionString>0.16.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.4/PR.Viewer.zip" length="5067138" type="application/octet-stream" sparkle:edSignature="lXatLLKCc8ojr7yb7lTV6GIr8yl1AO/GWF4iMx6YLTqiVejLoKbOoPZm14VJB2hNY9XvRSqpLsBFLi45G6gfAg=="/>
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.4 adds in-app updates and guided browser extension installation.
+
+- **Check for Updates…** in the PR Viewer menu downloads, verifies, and installs future releases through Sparkle. Updates are manual; open editors and ongoing operations prevent restart, and unfinished drafts require confirmation.
+- **Browser Extensions…** installs the signed Firefox extension or guides Chrome setup, registers the correct native bridge automatically, and shows connection status. No Terminal commands or manifest editing required. Your default browser stays unchanged; routing is limited to repositories opened in PR Viewer.
+- Chrome uses a stable extension ID. Remove older manually loaded copies before setting up the new one.
+
+**Install:** download `PR.Viewer.zip`, unzip, and move PR Viewer.app to Applications. Quit any running copy before replacing it. Versions before 0.16.4 need this one manual upgrade to enable future in-app updates.
+
+Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Chrome still requires Developer mode / Load unpacked; Firefox requires approval of its installation prompt. App restart clears session-only reviewed-file progress.
+]]></description>
+        </item>
+    </channel>
+</rss>
+<!-- sparkle-signatures:
+edSignature: vv4+ibhy6Wd+MEcjPskLj1UStjvylird0ckNeTchXfuK4dOE6SRAhGSEjLUO2zdpMMZtKMMKLePi46Y8GvxdCw==
+length: 2469
+-->
