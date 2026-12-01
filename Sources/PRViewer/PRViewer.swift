@@ -714,6 +714,7 @@ struct ReviewWorkspace: View {
     @State private var url = ""
     @State private var urlError = ""
     @State private var showAccount = false
+    @State private var openRepositoryAfterAccount = false
     @State private var opening = false
     @State private var repositoryPath = UserDefaults.standard.string(forKey: "localRepositoryPath") ?? ""
     @State private var showRepository = false
@@ -1116,7 +1117,9 @@ struct ReviewWorkspace: View {
                 store.applyFilters(value, repository: repository, savedSetID: savedSetID)
             }
         }
-        .sheet(isPresented: $showAccount) { AccountView(store: store).appAppearance() }
+        .sheet(isPresented: $showAccount, onDismiss: {
+            if openRepositoryAfterAccount { openRepositoryAfterAccount = false; showRepository = true }
+        }) { AccountView(store: store, openRepository: { openRepositoryAfterAccount = true }).appAppearance() }
         .alert("GitHub", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .sheet(item: $target) { target in
             CommentComposer(target: target, demo: store.demo, suggestion: suggestionSource(target)) { body, posted in
@@ -1340,22 +1343,53 @@ struct ReviewWorkspace: View {
 }
 struct AccountView: View {
     @Bindable var store: ReviewStore
+    let openRepository: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""
     @State private var failure = ""
+    @State private var checkingCLI = true
+    @State private var cliLogin: String?
+    @State private var cliStatus = "Checking GitHub CLI…"
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("GitHub account").font(AppTheme.font(21, weight: .semibold))
-            if let repository = store.localRepository {
-                Text("Connected through gh • \(repository.name)").font(.headline)
-                Text(repository.path).font(.caption).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    if checkingCLI { ProgressView().controlSize(.small) }
+                    else { Image(systemName: cliLogin == nil ? "terminal" : "checkmark.circle.fill").foregroundStyle(cliLogin == nil ? AppTheme.secondary : AppTheme.success) }
+                    Text(cliStatus).font(.headline)
+                    Spacer()
+                    Button { Task { await checkCLI() } } label: { Image(systemName: "arrow.clockwise") }
+                        .help("Check GitHub CLI sign-in again").disabled(checkingCLI)
+                }
+                if cliLogin != nil {
+                    Text("Use your existing GitHub access—no token needed.").font(.callout).foregroundStyle(AppTheme.secondary)
+                    Button("Open local repository…", systemImage: "folder") { openRepository(); dismiss() }
+                        .disabled(store.busy || store.posting)
+                } else if !checkingCLI {
+                    Text("In Terminal, run gh auth login --hostname github.com, then check again. Install gh first if needed.").font(.callout).foregroundStyle(AppTheme.secondary).textSelection(.enabled)
+                }
+            }.padding(14).background(AppTheme.subtle, in: RoundedRectangle(cornerRadius: 8))
+            if !store.demo {
+                Text(store.localRepository == nil ? "App connected with a token as @\(store.login)" : "App connected through gh as @\(store.login) • \(store.localRepository!.name)")
+                    .font(.caption).foregroundStyle(AppTheme.secondary)
             }
-            if !store.demo { Text("Signed in as \(store.login)") }
-            Text("Alternatively, use a personal access token with access to your repositories and Pull requests: Read and write. Organization repositories may require approval or SSO authorization.").frame(width: 490, alignment: .leading)
+            Divider()
+            Text("Personal access token (alternative)").font(.headline)
+            Text("Select the repository owner and repositories you want to review.").font(.callout)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fine-grained token permissions:").fontWeight(.medium)
+                Text("Pull requests: Read and write")
+                Text("Contents, Checks, Commit statuses: Read-only")
+                Text("Metadata: Read-only (included automatically)")
+                Text("Organization Members: Read-only, for team reviewer search")
+                Text("Classic token: repo (or public_repo for public repos only); read:org for team search.")
+            }.font(.caption).foregroundStyle(AppTheme.secondary)
+            Text("Organization policies may require approval or SSO authorization.").font(.caption).foregroundStyle(AppTheme.secondary)
             Link("Create a token on GitHub", destination: URL(string: "https://github.com/settings/personal-access-tokens/new")!)
             SecureField("Personal access token", text: $token).textFieldStyle(.roundedBorder)
-            Text("Stored in macOS Keychain. Unfinished comments and review text stay on this Mac.").font(.caption).foregroundStyle(AppTheme.secondary)
-            if !failure.isEmpty { Text(failure).foregroundStyle(.red).frame(width: 490, alignment: .leading) }
+            Text("Tokens are stored in macOS Keychain.").font(.caption).foregroundStyle(AppTheme.secondary)
+            if !failure.isEmpty { Text(failure).foregroundStyle(.red) }
             HStack {
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).disabled(store.busy)
                 if !store.demo {
@@ -1365,14 +1399,30 @@ struct AccountView: View {
                 }
                 Spacer()
                 if store.busy { ProgressView().controlSize(.small) }
-                Button("Connect") {
+                Button("Connect token") {
                     Task {
                         do { try await store.connect(token); token = ""; dismiss() }
                         catch { Diagnostics.shared.record(error.localizedDescription); failure = error.localizedDescription }
                     }
                 }.buttonStyle(AppButtonStyle(primary: true)).disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.busy || store.posting)
             }
-        }.padding(24).appAppearance().interactiveDismissDisabled(store.busy)
+        }.padding(24).frame(width: 560).appAppearance().interactiveDismissDisabled(store.busy)
+            .task { await checkCLI() }
+    }
+    private func checkCLI() async {
+        checkingCLI = true; cliLogin = nil; cliStatus = "Checking GitHub CLI…"
+        defer { checkingCLI = false }
+        guard let path = try? Commands.ghPath() else { cliStatus = "GitHub CLI isn’t installed"; return }
+        do {
+            let data = try await Commands.run(path, ["api", "--hostname", "github.com", "user", "--jq", ".login"])
+            let login = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !login.isEmpty, login.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else { throw GitHubFailure(message: "Invalid CLI user response") }
+            guard !Task.isCancelled else { return }
+            cliLogin = login; cliStatus = "GitHub CLI signed in as @\(login)"
+        } catch {
+            guard !Task.isCancelled else { return }
+            cliStatus = "Couldn’t verify GitHub CLI sign-in"
+        }
     }
 }
 struct CommentComposer: View {

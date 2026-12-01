@@ -10,7 +10,7 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 Requires **Apple Silicon and macOS 14+**.
 
-1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.2/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
+1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
 2. Install and authenticate GitHub CLI (skip if already set up):
 
    ```sh
@@ -18,19 +18,19 @@ Requires **Apple Silicon and macOS 14+**.
    gh auth login
    ```
 
-3. Open PR Viewer → **Open local repository…** → choose a GitHub.com checkout. Press **⌘K** to find a PR.
+3. Open PR Viewer → **Open local repository…** → choose a GitHub.com checkout. Press **⌘K** to find a PR. **Account…** detects your existing GitHub CLI sign-in and lists permissions if you prefer a token.
 
 Or install the pre-built app from Terminal (quit any running copy first):
 
 ```sh
-gh release download v0.16.2 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
+gh release download v0.16.3 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
 ```
 
 No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
 
 ### Firefox (optional)
 
-1. [Download the Mozilla-signed extension](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.2/PR-Viewer-Firefox-0.1.1.xpi). In Firefox, open `about:addons` → gear → **Install Add-on From File…** → select the XPI.
+1. [Download the Mozilla-signed extension](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-Firefox-0.1.1.xpi). In Firefox, open `about:addons` → gear → **Install Add-on From File…** → select the XPI.
 2. Create `~/Library/Application Support/Mozilla/NativeMessagingHosts/local.prviewer.json` (create the folders if needed):
 
    ```json
@@ -51,11 +51,11 @@ No build tools needed. This preview is ad-hoc signed, **not notarized**; if macO
 
 Open a repository in PR Viewer, then click one of its PR links in Firefox. Firefox stays your default browser; only repositories opened in the app are routed. The app’s **GitHub** button bypasses routing. If you move the app, update the bridge path or rerun the script. Firefox 140+ required; no Mozilla account or temporary-add-on setup needed.
 
-The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.2/PR-Viewer-integrations.zip) also bundles the signed Firefox XPI, Chrome extension, and bridge scripts. In that ZIP the script is `Firefox/install-host.py`.
+The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-integrations.zip) also bundles the signed Firefox XPI, Chrome extension, and bridge scripts. In that ZIP the script is `Firefox/install-host.py`.
 
 ### Chrome (optional)
 
-1. Download the [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.2/PR-Viewer-integrations.zip), unzip it, and keep the folder somewhere permanent.
+1. Download the [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR-Viewer-integrations.zip), unzip it, and keep the folder somewhere permanent.
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select its **Chrome** folder. Copy the extension’s ID.
 3. Create `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/local.prviewer.json` using the Firefox JSON above, replacing `allowed_extensions` with:
 
