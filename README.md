@@ -43,7 +43,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 - Syntax-highlighted unified or split diffs, a file tree, and reviewed-file tracking. Collapse the PR sidebar and file tree independently to give the diff more space.
 - Inline conversations, replies, and resolving threads.
 - Markdown comments, code suggestions, and **Approve / Request changes / Comment** reviews.
-- PR descriptions with offline Mermaid diagrams, CI checks, and stack navigation.
+- PR descriptions with offline Mermaid diagrams, CI checks, and native GitHub, Graphite, and branch-linked stack navigation.
 - Markdown files default to **Rendered**, with a **Raw** diff toggle and **Original / Modified** revision controls. Mermaid diagrams render inline; `.mmd` and `.mermaid` files also have diagram previews.
 - Light and dark themes, plus optional Firefox and Chrome extensions.
 
@@ -102,7 +102,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 70 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 72 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 

@@ -50,6 +50,29 @@ struct StackSnapshot: Sendable {
     }
 }
 enum StackDetection {
+    // Graphite's navigation comment lists top-to-base. Validate every row's
+    // repository/PR URL, then reverse it into the base-to-top order used by the UI.
+    static func graphiteNumbers(_ body: String?, repository: String, including number: Int) -> [Int] {
+        guard let body,
+              body.contains("This stack of pull requests is managed by"),
+              body.contains("<!-- Current dependencies on/for this PR:") else { return [] }
+        let row = try! NSRegularExpression(pattern: #"^\s*[-*+]\s+(?:\*\*|\[)?#([0-9]+)"#)
+        let link = try! NSRegularExpression(pattern: #"https://app\.graphite\.(?:com|dev)/github/pr/[^\s<>"')]+"#)
+        var result: [Int] = [], seen: Set<Int> = []
+        for line in body.components(separatedBy: .newlines) {
+            let ns = line as NSString
+            guard let match = row.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { continue }
+            guard let id = Int(ns.substring(with: match.range(at: 1))), id > 0,
+                  let urlMatch = link.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+                  let url = URL(string: ns.substring(with: urlMatch.range).replacingOccurrences(of: "&amp;", with: "&")) else { return [] }
+            let parts = url.path.split(separator: "/").map(String.init)
+            guard parts.count == 5, (parts[2] + "/" + parts[3]).lowercased() == repository.lowercased(),
+                  Int(parts[4]) == id, seen.insert(id).inserted else { return [] }
+            result.append(id)
+        }
+        guard result.count > 1, result.contains(number) else { return [] }
+        return result.reversed()
+    }
     // Only explicit Stack: lists, never arbitrary related-PR links or title guesses.
     static func describedNumbers(_ body: String?, including number: Int) -> [Int] {
         guard let body else { return [] }
@@ -66,6 +89,19 @@ enum StackDetection {
     }
 }
 extension GitHubClient {
+    func graphiteStack(repository: String, number: Int) async throws -> [Int] {
+        struct Comment: Decodable, Sendable { let body: String; let updated_at: String? }
+        let comments: [Comment] = try await all("/repos/\(repository)/issues/\(number)/comments")
+        let newest = comments.enumerated().sorted {
+            let a = $0.element.updated_at ?? "", b = $1.element.updated_at ?? ""
+            return a == b ? $0.offset > $1.offset : a > b
+        }
+        for comment in newest {
+            let numbers = StackDetection.graphiteNumbers(comment.element.body, repository: repository, including: number)
+            if numbers.count > 1 { return numbers }
+        }
+        return []
+    }
     func referencedStack(repository: String, number: Int) async throws -> [Int] {
         struct Results: Decodable, Sendable {
             struct Item: Decodable, Sendable { let number: Int; let body: String? }
@@ -111,14 +147,24 @@ extension ReviewStore {
         loadingStacks.insert(key); stackErrors[key] = nil
         defer { if epoch == detailEpoch { loadingStacks.remove(key) } }
         do {
-            let stacks: [APIStack] = try await client.request("/repos/\(pr.repository)/stacks?pull_request=\(pr.number)&per_page=100")
+            var stacks: [APIStack] = [], nativeFailure: Error?
+            do { stacks = try await client.request("/repos/\(pr.repository)/stacks?pull_request=\(pr.number)&per_page=100") }
+            catch { nativeFailure = error }
             let native = stacks.first { $0.pull_requests.contains { $0.number == pr.number } }
             var numbers = native?.pull_requests.map(\.number) ?? StackDetection.describedNumbers(pr.descriptionText, including: pr.number)
+            var source = native.map { "GitHub stack #\($0.number)" } ?? "Description stack"
             if numbers.count < 2 {
-                numbers = try await client.referencedStack(repository: pr.repository, number: pr.number)
+                numbers = try await client.graphiteStack(repository: pr.repository, number: pr.number)
+                if numbers.count > 1 { source = "Graphite stack" }
             }
+            if numbers.count < 2 { numbers = try await client.referencedStack(repository: pr.repository, number: pr.number) }
+            if numbers.count < 2 {
+                numbers = try await client.branchStack(repository: pr.repository, number: pr.number)
+                if numbers.count > 1 { source = "Branch stack" }
+            }
+            if numbers.count < 2, let nativeFailure { throw nativeFailure }
             let members = numbers.count > 1 ? try await client.stackMembers(repository: pr.repository, numbers: numbers) : []
-            let snapshot = StackSnapshot(members: members, source: native == nil ? "Description stack" : "GitHub stack #\(native!.number)", loadedAt: Date())
+            let snapshot = StackSnapshot(members: members, source: source, loadedAt: Date())
             guard account.lowercased() == accountScope, epoch == detailEpoch else { return }
             stackCache[key] = snapshot
             for member in members { stackCache[stackKey(member.pull(repository: pr.repository))] = snapshot }

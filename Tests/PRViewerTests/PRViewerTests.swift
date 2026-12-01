@@ -80,6 +80,8 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try metricsPreserveCountsAndDayOnlyAges()
         try await metricsPaginationAndBatchDecoding()
         stackDescriptionsRequireExplicitMembership()
+        graphiteCommentsRequireExplicitMembership()
+        branchStacksRequireUnambiguousBranchRelationships()
         try stackBadgesAndHourlyAges()
         await stackDiscoveryPreservesNativeAndDescribedOrder()
         await ciCacheSurvivesTabRecreation()
@@ -109,7 +111,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 70 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 72 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -171,6 +173,29 @@ final class StubGitHub: URLProtocol {
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Data(body.utf8)); client?.urlProtocolDidFinishLoading(self); return
+        }
+        if request.httpMethod == "GET" && (request.url?.path == "/repos/owner/repo" || request.url?.path == "/repos/owner/repo/pulls" || request.url?.path.hasPrefix("/repos/owner/repo/pulls/") == true && Int(request.url?.lastPathComponent ?? "") != nil) {
+            let nodes = branchStackFixture()
+            let data: Data
+            if request.url?.path == "/repos/owner/repo" { data = Data(#"{"default_branch":"main"}"#.utf8) }
+            else if request.url?.path == "/repos/owner/repo/pulls" {
+                let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems ?? []
+                let head = query.first { $0.name == "head" }?.value?.replacingOccurrences(of: "owner:", with: "")
+                let base = query.first { $0.name == "base" }?.value
+                data = try! JSONEncoder().encode(nodes.filter { head == $0.head.ref || base == $0.base.ref })
+            } else {
+                let number = Int(request.url!.lastPathComponent)!
+                data = try! JSONEncoder().encode(nodes.first { $0.number == number } ?? BranchFixture(number: number, head: .init(ref: "single", repo: .init(full_name: "owner/repo")), base: .init(ref: "main", repo: .init(full_name: "owner/repo"))))
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data); client?.urlProtocolDidFinishLoading(self); return
+        }
+        if request.url?.path.hasPrefix("/repos/owner/repo/issues/") == true && request.url?.path.hasSuffix("/comments") == true {
+            let comments: [[String: Any]] = request.url!.path.contains("/302/") ? [["body": graphiteFixture(), "updated_at": "2026-12-01T10:00:00Z"]] : []
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: comments)); client?.urlProtocolDidFinishLoading(self); return
         }
         if request.url?.path.hasSuffix("/stacks") == true {
             let native = request.url!.query?.contains("pull_request=101") == true
@@ -270,7 +295,7 @@ func graphResponse(_ request: URLRequest) -> Data {
             let next = variables["after"] is String
             data = ["repository": ["pullRequests": ["nodes": [record(next ? 2 : 1)], "pageInfo": ["hasNextPage": !next, "endCursor": next ? NSNull() : "next" as Any]]]]
         } else { data = ["repository": ["pr1": record(1), "pr2": record(2)]] }
-    } else if query.contains("headRefOid") && query.contains("pr101:") || query.contains("headRefOid") && query.contains("pr201:") {
+    } else if query.contains("headRefOid") && query.contains("pr101:") || query.contains("headRefOid") && query.contains("pr201:") || query.contains("headRefOid") && query.contains("pr301:") || query.contains("headRefOid") && query.contains("pr401:") {
         let regex = try! NSRegularExpression(pattern: "pr([0-9]+):")
         let ns = query as NSString
         var members: [String: Any] = [:]
@@ -934,6 +959,15 @@ func stackDescriptionsRequireExplicitMembership() {
     precondition(store.stack(described)?.source == "Description stack")
     let reverse = try! await api.referencedStack(repository: "owner/repo", number: 101)
     precondition(reverse == [101, 102])
+    let graphite = PullRequest(number: 302, repository: "owner/repo", title: "Part", author: "alice", requested: false, files: [], head: "graphite")
+    await store.loadStack(graphite)
+    precondition(store.stack(graphite)?.members.map(\.number) == [301, 302, 303])
+    precondition(store.stack(graphite)?.source == "Graphite stack")
+    precondition(store.stackPosition(graphite)?.label == "2/3")
+    let branch = PullRequest(number: 401, repository: "owner/repo", title: "Bottom", author: "alice", requested: false, files: [], head: "branch")
+    await store.loadStack(branch)
+    precondition(store.stack(branch)?.members.map(\.number) == [401, 402, 403])
+    precondition(store.stack(branch)?.source == "Branch stack")
     let absent = PullRequest(number: 999, repository: "owner/repo", title: "Single", author: "alice", requested: false, files: [], head: "xyz")
     await store.loadStack(absent); precondition(store.stack(absent)?.members.isEmpty == true)
 }
@@ -1270,4 +1304,44 @@ func intelliJImportsConfiguredSchemeAndInheritance() throws {
     precondition(bundled.style["editor.background"] as? String == "#FFFFFF")
     precondition((bundled.style["syntax"] as? [String: [String: Any]])?["string"]?["color"] as? String == "#008000")
     do { _ = try IntelliJSyntaxTheme.scheme(Data(#"<!DOCTYPE scheme SYSTEM "file:///etc/passwd"><scheme name="Bad"/>"#.utf8)); preconditionFailure("External entities must fail") } catch is EditorThemeImport.Failure {}
+}
+
+func graphiteFixture() -> String {
+    """
+    > This pull request has downstack dependencies.
+    * **#303** <a href="https://app.graphite.com/github/pr/owner/repo/303?utm_source=stack-comment-icon">Graphite</a>
+    * **#302** <a href="https://app.graphite.com/github/pr/owner/repo/302?utm_source=stack-comment-icon">Graphite</a> 👈
+    * **#301** <a href="https://app.graphite.com/github/pr/owner/repo/301?utm_source=stack-comment-icon">Graphite</a>
+    * `main`
+    This stack of pull requests is managed by <a href="https://graphite.dev">Graphite</a>.
+    <!-- Current dependencies on/for this PR: -->
+    """
+}
+func graphiteCommentsRequireExplicitMembership() {
+    let body = graphiteFixture()
+    for number in [301, 302, 303] { precondition(StackDetection.graphiteNumbers(body, repository: "owner/repo", including: number) == [301, 302, 303]) }
+    precondition(StackDetection.graphiteNumbers(body, repository: "another/repo", including: 302).isEmpty)
+    precondition(StackDetection.graphiteNumbers(body, repository: "owner/repo", including: 999).isEmpty)
+    precondition(StackDetection.graphiteNumbers("Related #301 #302", repository: "owner/repo", including: 302).isEmpty)
+    precondition(StackDetection.graphiteNumbers(body.replacingOccurrences(of: "/303?", with: "/999?"), repository: "owner/repo", including: 302).isEmpty)
+    precondition(StackDetection.graphiteNumbers(body.replacingOccurrences(of: "app.graphite.com", with: "app.graphite.dev"), repository: "owner/repo", including: 302) == [301, 302, 303])
+}
+
+struct BranchFixture: Codable {
+    struct Ref: Codable { struct Repository: Codable { let full_name: String }; let ref: String; let repo: Repository? }
+    let number: Int; var state = "open"; let head: Ref; let base: Ref
+}
+func branchStackFixture() -> [BranchFixture] {
+    (401...403).map { number in
+        BranchFixture(number: number, head: .init(ref: "topic/\(number)", repo: .init(full_name: "owner/repo")), base: .init(ref: number == 401 ? "main" : "topic/\(number - 1)", repo: .init(full_name: "owner/repo")))
+    }
+}
+func branchStacksRequireUnambiguousBranchRelationships() {
+    var data = branchStackFixture()
+    func decode(_ values: [BranchFixture]) -> [StackBranchPR] { try! JSONDecoder().decode([StackBranchPR].self, from: JSONEncoder().encode(values)) }
+    for number in 401...403 { precondition(StackDetection.branchNumbers(decode(data), including: number, defaultBranch: "main") == [401, 402, 403]) }
+    precondition(StackDetection.branchNumbers(decode([data[1], data[2]]), including: 402, defaultBranch: "main").isEmpty)
+    precondition(StackDetection.branchNumbers(decode([data[0]]), including: 401, defaultBranch: "main").isEmpty)
+    data.append(BranchFixture(number: 404, head: .init(ref: "unrelated", repo: .init(full_name: "owner/repo")), base: data[1].base))
+    for number in 401...403 { precondition(StackDetection.branchNumbers(decode(data), including: number, defaultBranch: "main").isEmpty) }
 }
