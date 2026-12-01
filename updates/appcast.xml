@@ -4,27 +4,28 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.16.5</title>
-            <pubDate>Tue, 01 Dec 2026 10:19:57 -0600</pubDate>
+            <title>0.16.6</title>
+            <pubDate>Tue, 01 Dec 2026 10:25:08 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.6</sparkle:version>
-            <sparkle:shortVersionString>0.16.5</sparkle:shortVersionString>
+            <sparkle:version>20261201.7</sparkle:version>
+            <sparkle:shortVersionString>0.16.6</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.5 adds offline Mermaid diagram previews.
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.6 adds rendered Markdown file previews in the diff view.
 
-- Mermaid code blocks render in PR descriptions and comments, with **Source / Diagram** toggles and a **Copy** button.
-- **Preview / Raw diff** toggles for `.mmd`, `.mermaid`, and Markdown files containing Mermaid diagrams. Compare diagrams using **Original / Modified** revision controls; return to the raw diff for line comments.
-- Light and dark diagram themes, loading indicators, and readable rendering errors. The renderer is bundled locally; diagram content is not sent to a rendering service.
+- Markdown files now default to **Rendered**, including inline Mermaid diagrams.
+- Switch between **Rendered / Raw** and compare **Original / Modified** revisions. Raw restores the line diff for inline review comments.
+- Jumping to a comment automatically opens Raw so its highlighted lines remain visible.
+- Deleted Markdown files open their original revision; empty or unavailable revisions show a centered placeholder.
 
-**Update:** in v0.16.4, choose **PR Viewer → Check for Updates…**. For older versions, download `PR.Viewer.zip`, unzip, and replace the app in Applications after quitting it.
+**Update:** choose **PR Viewer → Check for Updates…** in v0.16.4 or newer. For older versions, download `PR.Viewer.zip`, unzip, and replace the app in Applications after quitting it.
 
 Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Restarting clears session-only reviewed-file progress; unfinished drafts require confirmation during in-app updates.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.5/PR.Viewer.zip" length="6762273" type="application/octet-stream" sparkle:edSignature="S3bueU0gfnRYGqVoR5J/Ja49nl5z/9cj6NyXfV0KcaxIpoAJHU8/vZdguGrw/a3y687UqeJxkcr+V9eq9CBaDA=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.6/PR.Viewer.zip" length="6773115" type="application/octet-stream" sparkle:edSignature="Tv5fcDiKQFqdsteC7ohmPLGltZfFPkT3oBsYyPJwdoIlQlG6q5LN2o0Qj83mhylQxXBX4vowxNGv6jo5ZR5eBA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 3z84Z86ANN7eOvNJM0t1eNdZLGGuPZPxs7t1vPKkc6oj8es+kE664bcq30m8KXyHTK54W4hlmA72ksQeRe82Cw==
-length: 2220
+edSignature: eP2bzKGxKLiYvK5EMOMF7lNf76SVdqLHRr3Op7EYXQIzu1K2USdVfsWPn1JGhcd0c5g21ViBYdLJ7RCxQpDXDg==
+length: 2165
 -->
