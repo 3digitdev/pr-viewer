@@ -192,8 +192,36 @@ struct StackView: View {
             if let error = store.stackErrors[store.stackKey(pr)] { Text(error).foregroundStyle(.red).padding() }
             ScrollView {
                 LazyVStack(spacing: 10) {
-                    ForEach(Array((store.stack(pr)?.members ?? []).reversed())) { member in
-                        StackMemberCard(store: store, repository: pr.repository, member: member, current: member.number == pr.number, open: open)
+                    let members = store.stack(pr)?.members ?? []
+                    ForEach(Array(members.enumerated()), id: \.element.id) { index, member in
+                        let indent = CGFloat(min(index, 6)) * 20
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 6) {
+                                Text("\(index + 1)/\(members.count)").monospacedDigit()
+                                if index == 0 {
+                                    Text("Base")
+                                } else {
+                                    Image(systemName: "arrow.turn.down.right")
+                                    Text("Builds on #\(String(members[index - 1].number))")
+                                }
+                                if index == members.count - 1 { Text("· Top") }
+                            }
+                            .font(.caption).foregroundStyle(AppTheme.secondary)
+                            StackMemberCard(store: store, repository: pr.repository, member: member, current: member.number == pr.number, open: open)
+                        }
+                        .padding(.leading, indent)
+                        .overlay(alignment: .topLeading) {
+                            if index > 0 {
+                                Path { path in
+                                    path.move(to: CGPoint(x: indent - 12, y: -10))
+                                    path.addLine(to: CGPoint(x: indent - 12, y: 8))
+                                    path.addLine(to: CGPoint(x: indent - 3, y: 8))
+                                }
+                                .stroke(AppTheme.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                            }
+                        }
                     }
                 }.padding(16)
             }
