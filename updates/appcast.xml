@@ -1,33 +1,30 @@
-<?xml version="1.0" standalone="yes"?>
-<!-- sparkle-sign-warning:
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
--->
-<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.16.4</title>
-            <pubDate>Tue, 01 Dec 2026 09:51:47 -0600</pubDate>
+            <title>0.16.5</title>
+            <pubDate>Tue, 01 Dec 2026 10:19:57 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.5</sparkle:version>
-            <sparkle:shortVersionString>0.16.4</sparkle:shortVersionString>
+            <sparkle:version>20261201.6</sparkle:version>
+            <sparkle:shortVersionString>0.16.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.4/PR.Viewer.zip" length="5067138" type="application/octet-stream" sparkle:edSignature="lXatLLKCc8ojr7yb7lTV6GIr8yl1AO/GWF4iMx6YLTqiVejLoKbOoPZm14VJB2hNY9XvRSqpLsBFLi45G6gfAg=="/>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.4 adds in-app updates and guided browser extension installation.
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.5 adds offline Mermaid diagram previews.
 
-- **Check for Updates…** in the PR Viewer menu downloads, verifies, and installs future releases through Sparkle. Updates are manual; open editors and ongoing operations prevent restart, and unfinished drafts require confirmation.
-- **Browser Extensions…** installs the signed Firefox extension or guides Chrome setup, registers the correct native bridge automatically, and shows connection status. No Terminal commands or manifest editing required. Your default browser stays unchanged; routing is limited to repositories opened in PR Viewer.
-- Chrome uses a stable extension ID. Remove older manually loaded copies before setting up the new one.
+- Mermaid code blocks render in PR descriptions and comments, with **Source / Diagram** toggles and a **Copy** button.
+- **Preview / Raw diff** toggles for `.mmd`, `.mermaid`, and Markdown files containing Mermaid diagrams. Compare diagrams using **Original / Modified** revision controls; return to the raw diff for line comments.
+- Light and dark diagram themes, loading indicators, and readable rendering errors. The renderer is bundled locally; diagram content is not sent to a rendering service.
 
-**Install:** download `PR.Viewer.zip`, unzip, and move PR Viewer.app to Applications. Quit any running copy before replacing it. Versions before 0.16.4 need this one manual upgrade to enable future in-app updates.
+**Update:** in v0.16.4, choose **PR Viewer → Check for Updates…**. For older versions, download `PR.Viewer.zip`, unzip, and replace the app in Applications after quitting it.
 
-Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Chrome still requires Developer mode / Load unpacked; Firefox requires approval of its installation prompt. App restart clears session-only reviewed-file progress.
+Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Restarting clears session-only reviewed-file progress; unfinished drafts require confirmation during in-app updates.
 ]]></description>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.5/PR.Viewer.zip" length="6762273" type="application/octet-stream" sparkle:edSignature="S3bueU0gfnRYGqVoR5J/Ja49nl5z/9cj6NyXfV0KcaxIpoAJHU8/vZdguGrw/a3y687UqeJxkcr+V9eq9CBaDA=="></enclosure>
         </item>
     </channel>
-</rss>
-<!-- sparkle-signatures:
-edSignature: vv4+ibhy6Wd+MEcjPskLj1UStjvylird0ckNeTchXfuK4dOE6SRAhGSEjLUO2zdpMMZtKMMKLePi46Y8GvxdCw==
-length: 2469
+</rss><!-- sparkle-signatures:
+edSignature: 3z84Z86ANN7eOvNJM0t1eNdZLGGuPZPxs7t1vPKkc6oj8es+kE664bcq30m8KXyHTK54W4hlmA72ksQeRe82Cw==
+length: 2220
 -->
