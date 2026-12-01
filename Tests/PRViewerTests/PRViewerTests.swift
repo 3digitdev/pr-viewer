@@ -43,6 +43,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try editorThemesLoadFromConfiguredFiles()
         try packagedResourcesResolveWithoutBuildDirectory()
         updaterDetectsUnfinishedWork()
+        mermaidDetectsDiagramsAndEscapesRepositoryText()
         try browserSetupPreparesBothBrowsers()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
@@ -107,7 +108,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 68 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 69 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1219,4 +1220,16 @@ func browserSetupPreparesBothBrowsers() throws {
     }
     do { _ = try BrowserExtensionInstaller.chromeID(manifest: Data("{}".utf8)); preconditionFailure("Missing stable key must fail") }
     catch is GitHubFailure {}
+}
+
+func mermaidDetectsDiagramsAndEscapesRepositoryText() {
+    let markdown = "# Diagram\n```mermaid\nflowchart TD\nA-->B\n```\n```swift\nlet x = 1\n```"
+    precondition(MermaidDocument.diagrams(source: markdown, path: "README.MD") == ["flowchart TD\nA-->B"])
+    precondition(MermaidDocument.diagrams(source: "graph LR; A-->B", path: "diagram.mmd") == ["graph LR; A-->B"])
+    precondition(MermaidDocument.diagrams(source: nil, path: "diagram.mmd").isEmpty)
+    precondition(MermaidDocument.diagrams(source: markdown, path: "source.swift").isEmpty)
+    let malicious = "</script><script>alert('repository text')</script>"
+    let html = MermaidDocument.html(malicious, dark: true)
+    precondition(!html.contains(malicious))
+    precondition(html.contains("securityLevel:'strict'") && html.contains("connect-src 'none'") && html.contains("theme:'dark'"))
 }

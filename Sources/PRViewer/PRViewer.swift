@@ -694,6 +694,7 @@ struct ReviewWorkspace: View {
             selectedPRStorage = newValue
         }
     }
+    @State private var diagramPreview = false
     @State private var selectedFile: String? = "Sources/RepositoryStore.swift"
     @State private var section = "Repositories"
     @State private var repository = "acme/orbit"
@@ -905,9 +906,10 @@ struct ReviewWorkspace: View {
                     .onKeyPress(.downArrow) { moveFile(1); return .handled }
                     .onKeyPress(.upArrow) { moveFile(-1); return .handled }
                     .onChange(of: store.commentNavigation?.id) { _, _ in
-                        if let request = store.commentNavigation, request.pr == pr.id { selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
+                        if let request = store.commentNavigation, request.pr == pr.id { diagramPreview = false; selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
                     }
                     .onChange(of: selectedFile) { _, id in
+                        diagramPreview = false
                         if let id, !id.hasPrefix("folder:") {
                             let parts = id.split(separator: "/")
                             for count in 1..<max(1, parts.count) { collapsedFolders.remove(parts.prefix(count).joined(separator: "/")) }
@@ -1001,10 +1003,16 @@ struct ReviewWorkspace: View {
                                     }.buttonStyle(.plain)
                                     LineChanges(additions: file.addedLines, deletions: file.removedLines).font(.caption)
                                     Spacer()
+                                    if !MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty {
+                                        Button(diagramPreview ? "Raw diff" : "Preview") { diagramPreview.toggle() }.help("Toggle Mermaid diagram preview")
+                                    }
                                     Toggle("Reviewed", isOn: Binding(get: { isReviewed(file.id) }, set: { markReviewed(file.id, $0) }))
                                         .toggleStyle(.checkbox).tint(AppTheme.success)
                                 }.padding(.horizontal, 12).padding(.vertical, 8).background(AppTheme.subtle)
-                                if isExpanded(file.id) && !(store.myReview(pr) == "APPROVED" && !expandedReviewed.contains(file.id)) { diffBody(file, availableWidth: geometry.size.width) }
+                                if isExpanded(file.id) && !(store.myReview(pr) == "APPROVED" && !expandedReviewed.contains(file.id)) {
+                                    if diagramPreview && (!MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty) { MermaidFilePreview(file: file) }
+                                    else { diffBody(file, availableWidth: geometry.size.width) }
+                                }
                                 else if store.myReview(pr) == "APPROVED" || (!pr.files.isEmpty && pr.files.allSatisfy({ isReviewed($0.id) })) {
                                     VStack(spacing: 16) {
                                         Image(systemName: "checkmark.circle").font(.system(size: 32)).foregroundStyle(AppTheme.success)

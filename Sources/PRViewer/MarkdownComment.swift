@@ -149,6 +149,7 @@ struct CommentBlockView: View {
         case .paragraph(let text): CommentImageParagraph(text: text)
         case .heading(let level, let text): CommentImageParagraph(text: text).font(level <= 2 ? .title3 : .headline).fontWeight(.semibold).textSelection(.enabled)
         case .code(let language, let text):
+            if language.lowercased() == "mermaid" { MermaidDiagram(source: text) } else {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(language.isEmpty ? "Code" : language).foregroundStyle(AppTheme.secondary)
@@ -157,6 +158,7 @@ struct CommentBlockView: View {
                 }.font(.caption)
                 ScrollView(.horizontal) { Text(CodeGem.code(text, language: language.isEmpty || language == "suggestion" ? codeLanguage : language)).font(.system(.callout, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: true, vertical: false) }
             }.padding(12).background(CodeGem.background, in: RoundedRectangle(cornerRadius: 6))
+            }
         case .quote(let text):
             HStack(alignment: .top) { Rectangle().fill(.secondary.opacity(0.4)).frame(width: 3); CommentImageParagraph(text: text).foregroundStyle(AppTheme.secondary).textSelection(.enabled) }.fixedSize(horizontal: false, vertical: true)
         case .item(let marker, let text):

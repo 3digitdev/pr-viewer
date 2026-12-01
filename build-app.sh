@@ -13,6 +13,8 @@ cp Design/PRViewer.icns "$app_dir/Contents/Resources/PRViewer.icns"
 for resource in code-gem github-emoji; do
     cp "$bin_dir/PRViewer_PRViewer.bundle/$resource.json" "$app_dir/Contents/Resources/$resource.json"
 done
+cp "$bin_dir/PRViewer_PRViewer.bundle/mermaid.min.js" "$app_dir/Contents/Resources/mermaid.min.js"
+cp "$bin_dir/PRViewer_PRViewer.bundle/mermaid-LICENSE.txt" "$app_dir/Contents/Resources/mermaid-LICENSE.txt"
 extension_dir="$app_dir/Contents/Resources/BrowserExtensions"
 mkdir -p "$extension_dir/Chrome" "$extension_dir/Firefox"
 for resource in manifest.json policy.js background.js content.js popup.html popup.js; do

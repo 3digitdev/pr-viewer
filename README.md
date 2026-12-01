@@ -43,7 +43,8 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 - Syntax-highlighted unified or split diffs, a file tree, and reviewed-file tracking.
 - Inline conversations, replies, and resolving threads.
 - Markdown comments, code suggestions, and **Approve / Request changes / Comment** reviews.
-- PR descriptions, CI checks, and stack navigation.
+- PR descriptions with offline Mermaid diagrams, CI checks, and stack navigation.
+- Mermaid source/diagram toggles in Markdown and Original/Modified previews for `.mmd`, `.mermaid`, and Markdown files in the diff.
 - Light and dark themes, plus optional Firefox and Chrome extensions.
 
 ![Review editor](docs/images/review-editor.png)
@@ -101,7 +102,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 68 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 69 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 
