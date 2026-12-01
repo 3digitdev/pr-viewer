@@ -4,28 +4,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.17.0</title>
-            <pubDate>Tue, 01 Dec 2026 13:15:52 -0600</pubDate>
+            <title>0.17.1</title>
+            <pubDate>Tue, 01 Dec 2026 13:22:57 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.9</sparkle:version>
-            <sparkle:shortVersionString>0.17.0</sparkle:shortVersionString>
+            <sparkle:version>20261201.10</sparkle:version>
+            <sparkle:shortVersionString>0.17.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.17.0 improves stack navigation and workspace controls.
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.17.1 improves the review workspace and stack navigation.
 
-- Detect Graphite stacks from their navigation comments and branch-linked stacks from either the base or another member.
-- Show stacks base-to-top with indented cards, connecting guides, positions, and explicit parent relationships.
-- Collapse the PR sidebar and file tree independently.
-- Import IntelliJ IDEA syntax colors, including inherited user and plugin schemes.
-- Clarify that editor theme imports apply to diff syntax highlighting, not the app appearance.
-- Check for updates automatically at startup and every four hours; downloading and installing remain manual.
+- Reduce the default PR list and file tree widths to leave more room for the diff.
+- Detect stacks alongside file preparation and keep the PR loading until both finish, so stack controls appear with the loaded PR.
+- Make entire stack cards clickable to open their PR, while keeping the comments button independent.
 
 Requires Apple Silicon and macOS 14+. Download PR.Viewer.zip for the pre-built app. This build is ad-hoc signed and not notarized.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.17.0/PR.Viewer.zip" length="6877368" type="application/octet-stream" sparkle:edSignature="BR9DR58R/F4W36birZZmrb+Pwc7PtWddOoaZi5kiRidCWyHp+ep9oxuLGz+EC9X9ihJbXGmy2/qImBC5Ibl9Cg=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.17.1/PR.Viewer.zip" length="6879095" type="application/octet-stream" sparkle:edSignature="k71qAtMNAkEUYvjNCi34tmGnNKiI5E2c58bhjPIWLuXt7cg7CZKtreR/rj6CgqFwC5DQjtkOIs0d4EU0h98ADA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: sU+GLGm+Wy6EGWgETAEwqau/XRZKpfvQr1HxQmPlgzFD75oYUz5JAqXw/nWvQ+xsZiD0EpEvtt9AcJXU7ey3AQ==
-length: 2047
+edSignature: +UclojloOdMfh6VyAYDRuPNOPKk4CLlFZDKK4KEpyzOHi5s8+VpqA5HCmhla2i5rhz02LNARbfxXPfAfiV/MDw==
+length: 1790
 -->
