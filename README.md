@@ -10,7 +10,7 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 Requires **Apple Silicon and macOS 14+**.
 
-1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.3/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
+1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.4/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
 2. Install and authenticate GitHub CLI (skip if already set up):
 
    ```sh
@@ -23,21 +23,19 @@ Requires **Apple Silicon and macOS 14+**.
 Or install the pre-built app from Terminal (quit any running copy first):
 
 ```sh
-gh release download v0.16.3 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
+gh release download v0.16.4 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
 ```
 
 No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
 
 ### Browser extensions (optional)
 
-In the next release/source builds, choose **PR Viewer → Browser Extensions…**:
+Choose **PR Viewer → Browser Extensions…**:
 
 - **Firefox:** click **Install in Firefox…** and approve the browser prompt. The app includes the signed extension and registers its bridge.
 - **Chrome:** click **Set up Chrome…**, enable **Developer mode → Load unpacked**, then paste the folder path the app copied. The bridge and extension ID are automatic.
 
 No Terminal commands, separate downloads, or manifest editing. Your default browser stays unchanged; only repositories opened in PR Viewer are routed. The setup window shows bridge/connection status and can disable the bridge. Browser approval is still required. Firefox 140+ and Chrome 120+ supported. Older manually installed Chrome copies should be removed to avoid duplicates.
-
-Version 0.16.3 does not include this setup window; it arrives with the next release.
 
 ## Features
 
@@ -56,7 +54,7 @@ Use **Appearance → Use editor theme…** to copy the current Zed, VS Code, or 
 
 If the app crashes, share the macOS crash report from `~/Library/Logs/DiagnosticReports/` and `~/Library/Application Support/PR Viewer/Diagnostics/events.log`. When the app opens, **Diagnostics → Include latest macOS crash report → Copy Report** collects both. Review reports for private repository names and paths before sharing.
 
-Source builds now include **PR Viewer → Check for Updates…**. Updates are downloaded and verified by Sparkle, then installed on request. Automatic updates are off. Editors/ongoing work block restart, and unfinished drafts require confirmation. Existing releases need one manual upgrade to the first updater-enabled release when it is published.
+Choose **PR Viewer → Check for Updates…** to check for a newer release. Updates are downloaded and verified by Sparkle, then installed on request. Automatic updates are off. Editors/ongoing work block restart, and unfinished drafts require confirmation. Versions before 0.16.4 need one manual upgrade to enable in-app updates.
 
 ## Build from source
 
