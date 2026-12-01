@@ -939,11 +939,12 @@ struct ReviewWorkspace: View {
                             NSPasteboard.general.setString("https://github.com/\(pr.repository)/pull/\(pr.number)", forType: .string)
                             copiedPR = pr.id
                             Task { try? await Task.sleep(for: .seconds(2)); if copiedPR == pr.id { copiedPR = "" } }
-                        } label: { Image(systemName: copiedPR == pr.id ? "checkmark" : "link").frame(width: 18, height: 18) }
+                        } label: { Label(copiedPR == pr.id ? "Copied" : "Copy Link", systemImage: copiedPR == pr.id ? "checkmark" : "link") }
                             .buttonStyle(AppButtonStyle(large: true)).foregroundStyle(AppTheme.secondary).help("Copy pull request link").accessibilityLabel("Copy pull request link")
-                        Button("GitHub") {
+                        Button {
                             if let url = URL(string: "https://github.com/\(pr.repository)/pull/\(pr.number)") { _ = BrowserLinks.open(url) }
-                        }.buttonStyle(AppButtonStyle(large: true)).help("Open pull request in browser").disabled(pr.number == 0)
+                        } label: { Image(systemName: "arrow.up.right.square").frame(width: 18, height: 18) }
+                        .buttonStyle(AppButtonStyle(large: true)).help("Open pull request on GitHub in browser").accessibilityLabel("Open pull request on GitHub in browser").disabled(pr.number == 0)
                         if let status = store.myReviewLabel(pr) { Label(status, systemImage: store.myReview(pr) == "APPROVED" ? "checkmark.circle.fill" : "text.bubble").foregroundStyle(store.myReview(pr) == "APPROVED" ? AppTheme.success : AppTheme.secondary) }
                         Button(store.myReviewLabel(pr) != nil && store.drafts(pr).isEmpty ? "Review again" : "Finish review (\(store.drafts(pr).count))") { showReview = true }.buttonStyle(AppButtonStyle(primary: true, large: true)).disabled(pr.number == 0 || pr.files.isEmpty || store.posting)
                     }.font(.callout)
