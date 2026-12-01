@@ -19,6 +19,17 @@ struct CachedPR: Codable, Sendable {
         return term.split(whereSeparator: \.isWhitespace).allSatisfy { searchable.localizedCaseInsensitiveContains(String($0)) }
     }
 }
+enum QuickPRLink {
+    static func url(_ text: String, repository: String) throws -> URL? {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let input = URL(string: term), let canonical = PRLink.githubURL(input),
+              let linkedRepository = PRLink.repository(canonical) else { return nil }
+        guard linkedRepository.caseInsensitiveCompare(repository) == .orderedSame else {
+            throw GitHubFailure(message: "This PR belongs to " + linkedRepository + ", but the current repository is " + repository + ". Paste a PR link from " + repository + ".")
+        }
+        return canonical
+    }
+}
 struct QuickPRSearch: View {
     @Bindable var store: ReviewStore
     let repository: String
@@ -34,14 +45,14 @@ struct QuickPRSearch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Find a pull request").font(AppTheme.font(17, weight: .semibold))
-            TextField("PR number, title, or author", text: $query)
+            TextField("PR number, title, author, or GitHub URL", text: $query)
                 .textFieldStyle(.plain).font(AppTheme.font(17)).multilineTextAlignment(.leading)
                 .padding(10).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(AppTheme.border, lineWidth: 0.75))
                 .focused($focused).disabled(opening)
                 .onKeyPress(.downArrow) { highlighted = min(highlighted + 1, max(0, results.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { highlighted = max(0, highlighted - 1); return .handled }
-                .onSubmit { if results.indices.contains(highlighted) { choose(results[highlighted]) } }
+                .onSubmit { submit() }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 3) {
@@ -49,7 +60,7 @@ struct QuickPRSearch: View {
                             Button { choose(pr) } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(pr.title).font(AppTheme.font(15, weight: .medium)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text("#\(String(pr.number)) · \(store.authorLabel(pr.author))").font(.caption).foregroundStyle(AppTheme.secondary)
+                                    Text(pr.author.isEmpty ? pr.repository + " #\(String(pr.number))" : "#\(String(pr.number)) · \(store.authorLabel(pr.author))").font(.caption).foregroundStyle(AppTheme.secondary)
                                     PRMetrics(pr: pr, stack: store.stackPosition(pr))
                                 }.padding(.horizontal, 14).frame(minHeight: 76).background(index == highlighted ? AppTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 6))
                                     .contentShape(Rectangle())
@@ -61,7 +72,7 @@ struct QuickPRSearch: View {
                         if results.isEmpty {
                             if loading || opening { ProgressView().controlSize(.small) }
                             else {
-                                Text(query.isEmpty ? "Type a PR number, title, or author" : "No matching pull requests")
+                                Text(query.isEmpty ? "Type a PR number, title, author, or paste a GitHub URL" : "No matching pull requests")
                                     .font(AppTheme.font(19)).foregroundStyle(AppTheme.secondary)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,7 +97,9 @@ struct QuickPRSearch: View {
         loading = true; results = []
         do {
             let found: [PullRequest]
-            if store.demo {
+            if let linked = try linkedPR() {
+                found = [linked]
+            } else if store.demo {
                 found = fixtures.filter { $0.repository == repository && ($0.title.localizedCaseInsensitiveContains(term) || String($0.number) == term.replacingOccurrences(of: "#", with: "")) }
             } else {
                 let number = Int(term.trimmingCharacters(in: CharacterSet(charactersIn: "#")))
@@ -109,6 +122,26 @@ struct QuickPRSearch: View {
             guard !Task.isCancelled else { return }
             results = []; loading = false; Diagnostics.shared.record(error.localizedDescription); failure = error.localizedDescription
         }
+    }
+    private func linkedPR() throws -> PullRequest? {
+        guard let canonical = try QuickPRLink.url(query, repository: repository) else { return nil }
+        let reference = try store.referenceForURL(canonical.absoluteString)
+        if reference.repository.caseInsensitiveCompare(repository) == .orderedSame,
+           let cached = store.quickPRs.first(where: { $0.number == reference.number }) {
+            return cached.pull(repository: reference.repository)
+        }
+        if store.demo { return reference }
+        return PullRequest(number: reference.number, repository: reference.repository,
+            title: "Open " + reference.repository + " #" + String(reference.number),
+            author: "", requested: false, files: [])
+    }
+    private func submit() {
+        do {
+            // Parse directly on Enter as well: don't wait for the search task
+            // after a paste, and never fetch details before dismissing the sheet.
+            if let linked = try linkedPR() { choose(linked) }
+            else if results.indices.contains(highlighted) { choose(results[highlighted]) }
+        } catch { failure = error.localizedDescription }
     }
     private func choose(_ pr: PullRequest) {
         guard !opening else { return }

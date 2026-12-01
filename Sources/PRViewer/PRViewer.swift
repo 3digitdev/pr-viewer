@@ -503,8 +503,8 @@ let fixtures: [PullRequest] = [
         } catch { if epoch == detailEpoch && !Task.isCancelled { self.error = error.localizedDescription } }
     }
     func referenceForURL(_ text: String) throws -> PullRequest {
-        guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), url.scheme == "https", url.host == "github.com", url.pathComponents.count == 5,
-              url.pathComponents[3] == "pull", let number = Int(url.pathComponents[4]), number > 0 else { throw GitHubFailure(message: "Enter https://github.com/owner/repository/pull/123") }
+        guard let input = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let url = PRLink.githubURL(input), let number = Int(url.pathComponents[4]) else { throw GitHubFailure(message: "Enter https://github.com/owner/repository/pull/123") }
         let repo = "\(url.pathComponents[1])/\(url.pathComponents[2])"
         let id = "\(repo)#\(number)"
         if demo {
@@ -703,6 +703,8 @@ struct ReviewWorkspace: View {
     }
     @AppStorage("prSidebarCollapsed") private var sidebarCollapsed = false
     @AppStorage("fileTreeCollapsed") private var treeCollapsed = false
+    @State private var sidebarWidth: CGFloat?
+    @State private var treeWidth: CGFloat?
     @State private var diagramPreview = false
     @State private var rawMarkdownFiles: Set<String> = []
     @State private var selectedFile: String? = "Sources/RepositoryStore.swift"
@@ -786,7 +788,12 @@ struct ReviewWorkspace: View {
         DispatchQueue.main.async { focus = target }
     }
     private var workspaceColumns: some View {
-        HSplitView {
+        GeometryReader { geometry in
+        let defaultSidebar = min(400, max(200, geometry.size.width * 0.16))
+        let defaultTree = max(200, geometry.size.width / 3 - defaultSidebar)
+        let sidebarSize = min(sidebarWidth ?? defaultSidebar, max(200, geometry.size.width - (treeCollapsed ? 32 : 200) - 500))
+        let treeSize = min(treeWidth ?? defaultTree, max(200, geometry.size.width - (sidebarCollapsed ? 32 : sidebarSize) - 500))
+        HStack(spacing: 0) {
             if !sidebarCollapsed {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 6) {
@@ -851,10 +858,11 @@ struct ReviewWorkspace: View {
                 if !store.demo && !store.busy && visiblePRs.isEmpty { Text(store.hasSearchResults ? "No matching pull requests" : "No PRs loaded. Refresh or open a PR.").font(.caption).foregroundStyle(AppTheme.secondary) }
             }.padding().background(AppTheme.surface)
                 .overlay(alignment: .trailing) { Rectangle().fill(AppTheme.divider).frame(width: 1).ignoresSafeArea(.container, edges: .top).allowsHitTesting(false) }
-                .frame(minWidth: 200, idealWidth: 230, maxWidth: 400)
+                .frame(width: sidebarSize)
             } else {
                 collapsedPane("Show PR sidebar", icon: "sidebar.left") { sidebarCollapsed = false }
             }
+            WorkspacePaneDivider(width: Binding(get: { sidebarSize }, set: { sidebarWidth = $0 }), maximum: max(200, geometry.size.width - (treeCollapsed ? 32 : treeSize) - 500), enabled: !sidebarCollapsed)
             if !treeCollapsed {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -958,10 +966,11 @@ struct ReviewWorkspace: View {
                         if isLoadingPR { ProgressView("Loading files…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     }
 
-            }.background(AppTheme.surface).frame(minWidth: 200, idealWidth: 250, maxWidth: 1000)
+            }.background(AppTheme.surface).frame(width: treeSize)
             } else {
                 collapsedPane("Show file tree", icon: "folder") { treeCollapsed = false }
             }
+            WorkspacePaneDivider(width: Binding(get: { treeSize }, set: { treeWidth = $0 }), maximum: max(200, geometry.size.width - (sidebarCollapsed ? 32 : sidebarSize) - 500), enabled: !treeCollapsed)
             Group {
             if selectedPR == nil {
                 Text("Select a pull request").font(AppTheme.font(15)).foregroundStyle(AppTheme.secondary)
@@ -1076,7 +1085,8 @@ struct ReviewWorkspace: View {
                 Spacer(minLength: 0)
             }
             }
-            }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         }
     }
     var body: some View {

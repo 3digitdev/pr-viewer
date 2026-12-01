@@ -1017,6 +1017,20 @@ func stackDescriptionsRequireExplicitMembership() {
     let store = ReviewStore(client: api, automaticallyPreloadDirectory: false)
     store.demo = false; store.login = "reviewer"
     let reference = try store.referenceForURL("https://github.com/verification/loading/pull/7")
+    let sameRepoLink = try QuickPRLink.url(" https://github.com/VERIFICATION/loading/pull/7/files#diff-example ", repository: "verification/loading")
+    precondition(sameRepoLink?.absoluteString == "https://github.com/VERIFICATION/loading/pull/7")
+    let ordinarySearch = try QuickPRLink.url("Cached PR", repository: "verification/loading")
+    precondition(ordinarySearch == nil)
+    do {
+        _ = try QuickPRLink.url("https://github.com/another/repository/pull/7", repository: "verification/loading")
+        preconditionFailure("Reject another repository even when its PR number matches")
+    } catch {
+        precondition(error.localizedDescription.contains("current repository is verification/loading"))
+    }
+    let linked = try store.referenceForURL(" https://github.com/another/repository/pull/42/files#diff-example ")
+    precondition(linked.repository == "another/repository" && linked.number == 42)
+    let checksLink = try store.referenceForURL("https://github.com/verification/loading/pull/7/checks?check_run_id=123")
+    precondition(checksLink.id == reference.id)
     store.prepareToOpen(reference)
     precondition(store.openedPR?.id == reference.id && store.loadingPRs[reference.id] != nil)
     await store.select(reference.id)
