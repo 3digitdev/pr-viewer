@@ -55,7 +55,7 @@ Use **Appearance → Diff syntax highlighting…** to copy the current Zed, VS C
 
 If the app crashes, share the macOS crash report from `~/Library/Logs/DiagnosticReports/` and `~/Library/Application Support/PR Viewer/Diagnostics/events.log`. When the app opens, **Diagnostics → Include latest macOS crash report → Copy Report** collects both. Review reports for private repository names and paths before sharing.
 
-Choose **PR Viewer → Check for Updates…** to check for a newer release. Updates are downloaded and verified by Sparkle, then installed on request. Automatic updates are off. Editors/ongoing work block restart, and unfinished drafts require confirmation. Versions before 0.16.4 need one manual upgrade to enable in-app updates.
+Choose **PR Viewer → Check for Updates…** to check for a newer release. The app also checks in the background at startup and every four hours while running. Sparkle offers available updates; downloading and installation require your action. Editors/ongoing work block restart, and unfinished drafts require confirmation. Versions before 0.16.4 need one manual upgrade to enable in-app updates.
 
 ## Build from source
 

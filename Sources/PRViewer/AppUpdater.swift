@@ -40,8 +40,14 @@ import Combine
         super.init()
         // Command-line/Xcode runs aren't installable app bundles.
         guard Bundle.main.bundleURL.pathExtension == "app" else { return }
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
+        controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+        // App policy: check at every launch, then let Sparkle manage the four-hour
+        // schedule, overlapping checks, and sleep/wake behavior. Installation stays manual.
+        controller.updater.automaticallyChecksForUpdates = true
+        controller.updater.updateCheckInterval = 4 * 60 * 60
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheckForUpdates)
+        controller.startUpdater()
+        if controller.updater.canCheckForUpdates { controller.updater.checkForUpdatesInBackground() }
     }
     func checkForUpdates() { controller?.checkForUpdates(nil) }
     func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { AppUpdateSafety.allowRestart() }
