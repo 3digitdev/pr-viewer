@@ -4,26 +4,28 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.16.7</title>
-            <pubDate>Tue, 01 Dec 2026 10:30:10 -0600</pubDate>
+            <title>0.17.0</title>
+            <pubDate>Tue, 01 Dec 2026 13:15:52 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.8</sparkle:version>
-            <sparkle:shortVersionString>0.16.7</sparkle:shortVersionString>
+            <sparkle:version>20261201.9</sparkle:version>
+            <sparkle:shortVersionString>0.17.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.7 clarifies the pull request header actions.
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.17.0 improves stack navigation and workspace controls.
 
-- **Copy Link** now includes a text label and changes to **Copied** after copying.
-- The GitHub browser button uses an external-link icon, with a tooltip explaining that it opens the PR on GitHub in your browser. Browser-extension bypass behavior is preserved.
+- Detect Graphite stacks from their navigation comments and branch-linked stacks from either the base or another member.
+- Show stacks base-to-top with indented cards, connecting guides, positions, and explicit parent relationships.
+- Collapse the PR sidebar and file tree independently.
+- Import IntelliJ IDEA syntax colors, including inherited user and plugin schemes.
+- Clarify that editor theme imports apply to diff syntax highlighting, not the app appearance.
+- Check for updates automatically at startup and every four hours; downloading and installing remain manual.
 
-**Update:** choose **PR Viewer → Check for Updates…** in v0.16.4 or newer, or download `PR.Viewer.zip` and replace the app in Applications after quitting it.
-
-Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Restarting clears session-only reviewed-file progress; unfinished drafts require confirmation during in-app updates.
+Requires Apple Silicon and macOS 14+. Download PR.Viewer.zip for the pre-built app. This build is ad-hoc signed and not notarized.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.7/PR.Viewer.zip" length="6774217" type="application/octet-stream" sparkle:edSignature="UFdHV/F03Vd5N4lx7zZ7cj1Z/19nVX2QE6C7ZZGNFcCAT5edfdI41beQlCFRot44IXPlE1/BuFQ2y18IsGSJCQ=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.17.0/PR.Viewer.zip" length="6877368" type="application/octet-stream" sparkle:edSignature="BR9DR58R/F4W36birZZmrb+Pwc7PtWddOoaZi5kiRidCWyHp+ep9oxuLGz+EC9X9ihJbXGmy2/qImBC5Ibl9Cg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 9x2n9BAUQMYRRAFDrnQDvWu4iA+N1nVD6kWsdD92EVrP4ucHanv5bifg+PXO6XIFT6kcC8WOk9jVZY3H54cVDA==
-length: 1967
+edSignature: sU+GLGm+Wy6EGWgETAEwqau/XRZKpfvQr1HxQmPlgzFD75oYUz5JAqXw/nWvQ+xsZiD0EpEvtt9AcJXU7ey3AQ==
+length: 2047
 -->
