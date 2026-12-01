@@ -6,23 +6,52 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 *Screenshots use the built-in sample workspace; no employer source code is included.*
 
-## Install a release
+## Install
 
-**[Download the pre-built Mac app (ZIP)](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-0.16.1-macOS-arm64.zip)** — unzip it, then move **PR Viewer.app** to **Applications**. No Xcode, Swift, or compilation is needed. Requires Apple Silicon and macOS 14+.
+Requires **Apple Silicon and macOS 14+**.
 
-The ZIP contains only the ready-to-run application bundle. macOS applications are folders internally, so they are packaged as ZIPs for downloading. A DMG is also available on [GitHub Releases](https://github.com/3digitdev/pr-viewer/releases). See [INSTALL.md](INSTALL.md) for GitHub setup and this preview’s signing limitations.
+1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-0.16.1-macOS-arm64.zip), unzip it, and move **PR Viewer.app** to **Applications**.
+2. Install and authenticate GitHub CLI (skip if already set up):
+
+   ```sh
+   brew install gh
+   gh auth login
+   ```
+
+3. Open PR Viewer → **Open local repository…** → choose a GitHub.com checkout. Press **⌘K** to find a PR.
+
+No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
+
+### Firefox (optional)
+
+1. [Download the Mozilla-signed extension](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-Firefox-0.1.1.xpi). In Firefox, open `about:addons` → gear → **Install Add-on From File…** → select the XPI.
+2. Create `~/Library/Application Support/Mozilla/NativeMessagingHosts/local.prviewer.json` (create the folders if needed):
+
+   ```json
+   {
+     "name": "local.prviewer",
+     "description": "Open eligible PRs in PR Viewer",
+     "path": "/Applications/PR Viewer.app/Contents/Helpers/PR Viewer Firefox Host",
+     "type": "stdio",
+     "allowed_extensions": ["prviewer@local.reviewdesk"]
+   }
+   ```
+
+   **Optional script instead:** from a clone of this repo, run:
+
+   ```sh
+   python3 Extensions/Firefox/install-host.py --app '/Applications/PR Viewer.app'
+   ```
+
+Open a repository in PR Viewer, then click one of its PR links in Firefox. Firefox stays your default browser; only repositories opened in the app are routed. The app’s **GitHub** button bypasses routing. If you move the app, update the bridge path or rerun the script. Firefox 140+ required; no Mozilla account or temporary-add-on setup needed.
+
+The [integrations ZIP](https://github.com/3digitdev/pr-viewer/releases/download/v0.16.1/PR-Viewer-integrations.zip) also bundles the signed XPI, bridge script, and optional Slack service. In that ZIP the script is `Firefox/install-host.py`.
 
 ## Connect a repository
 
-Any GitHub.com personal or organization repository supported by your own account can be opened. No checkout location, organization, or repository is built in. Choose any existing checkout with a GitHub.com `origin`; paths containing spaces are supported. Personal repositories have no team directory. GitHub Enterprise hosts and non-GitHub remotes are not supported.
+Open any GitHub.com personal or organization checkout your own `gh` account can access. Organization SSO requirements still apply. GitHub Enterprise hosts are not supported.
 
-1. Install GitHub CLI and sign in with `gh auth login`. The CLI account must already have access to your repository, including any organization authorization it requires.
-2. In PR Viewer, choose **Open local repository…**, select an existing checkout, and connect with `gh`.
-3. Select a PR, then a file in the middle column.
-
-The app discovers the checkout's GitHub.com origin remote and remembers the repository. It invokes `gh api` using your existing CLI session without extracting or copying the CLI token. Disconnecting the app does not sign out the CLI. **Account…** also supports an optional personal access token, stored in macOS Keychain.
-
-The app reads local Git objects when both PR revisions are available. Otherwise it falls back to GitHub. It does not fetch, check out branches, stage files, or modify your working tree.
+The app remembers your selected repository and uses your existing CLI session without copying its token. **Account…** also supports an optional personal access token stored in Keychain. It reads local Git objects when available and otherwise falls back to GitHub; it does not fetch, check out branches, or modify your working tree.
 
 ## Browse and filter PRs
 

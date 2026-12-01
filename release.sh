@@ -17,14 +17,19 @@ trap '/bin/rm -rf "$stage"' EXIT
 /usr/bin/hdiutil create -volname 'PR Viewer' -srcfolder "$stage" -format UDZO -ov "$release_dir/PR-Viewer-$version-macOS-$architecture.dmg"
 /bin/cp INSTALL.md "$release_dir/INSTALL.md"
 python3 - "$release_dir" <<'PY'
-import sys, zipfile
+import sys, zipfile, shutil
 from pathlib import Path
-out = Path(sys.argv[1]) / 'PR-Viewer-integrations.zip'
+release = Path(sys.argv[1])
+for signed in Path('Extensions/Firefox/signed').glob('*.xpi'):
+    with zipfile.ZipFile(signed) as package:
+        assert 'META-INF/mozilla.rsa' in package.namelist(), 'Missing Mozilla signature'
+    shutil.copyfile(signed, release / signed.name)
+out = release / 'PR-Viewer-integrations.zip'
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
     for parent in [Path('Extensions/Firefox'), Path('Integrations/Slack')]:
         for file in sorted(parent.rglob('*')):
-            if file.is_file() and '__pycache__' not in file.parts and file.suffix not in ['.pyc', '.xpi']:
+            if file.is_file() and '__pycache__' not in file.parts and file.suffix != '.pyc':
                 archive.write(file, str(Path(parent.name) / file.relative_to(parent)))
 PY
-(cd "$release_dir" && /usr/bin/shasum -a 256 *.dmg *.zip INSTALL.md > SHA256SUMS.txt)
+(cd "$release_dir" && /usr/bin/shasum -a 256 *.dmg *.zip *.xpi INSTALL.md > SHA256SUMS.txt)
 printf '\nRelease artifacts: %s\n' "$release_dir"

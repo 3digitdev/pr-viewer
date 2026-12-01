@@ -35,3 +35,6 @@ __pycache__/
 # Packaged releases
 dist/
 *.dmg
+
+# Approved Mozilla-signed extension distributed with releases
+!Extensions/Firefox/signed/*.xpi
