@@ -44,7 +44,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 - Inline conversations, replies, and resolving threads.
 - Markdown comments, code suggestions, and **Approve / Request changes / Comment** reviews.
 - PR descriptions with offline Mermaid diagrams, CI checks, and stack navigation.
-- Mermaid source/diagram toggles in Markdown and Original/Modified previews for `.mmd`, `.mermaid`, and Markdown files in the diff.
+- Markdown files default to **Rendered**, with a **Raw** diff toggle and **Original / Modified** revision controls. Mermaid diagrams render inline; `.mmd` and `.mermaid` files also have diagram previews.
 - Light and dark themes, plus optional Firefox and Chrome extensions.
 
 ![Review editor](docs/images/review-editor.png)

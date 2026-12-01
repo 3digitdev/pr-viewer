@@ -695,6 +695,7 @@ struct ReviewWorkspace: View {
         }
     }
     @State private var diagramPreview = false
+    @State private var rawMarkdownFiles: Set<String> = []
     @State private var selectedFile: String? = "Sources/RepositoryStore.swift"
     @State private var section = "Repositories"
     @State private var repository = "acme/orbit"
@@ -906,7 +907,7 @@ struct ReviewWorkspace: View {
                     .onKeyPress(.downArrow) { moveFile(1); return .handled }
                     .onKeyPress(.upArrow) { moveFile(-1); return .handled }
                     .onChange(of: store.commentNavigation?.id) { _, _ in
-                        if let request = store.commentNavigation, request.pr == pr.id { diagramPreview = false; selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
+                        if let request = store.commentNavigation, request.pr == pr.id { diagramPreview = false; rawMarkdownFiles.insert(request.file); selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
                     }
                     .onChange(of: selectedFile) { _, id in
                         diagramPreview = false
@@ -1003,14 +1004,17 @@ struct ReviewWorkspace: View {
                                     }.buttonStyle(.plain)
                                     LineChanges(additions: file.addedLines, deletions: file.removedLines).font(.caption)
                                     Spacer()
-                                    if !MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty {
+                                    if MarkdownFilePreview.supports(file.id) {
+                                        AppSegments(title: "Markdown display", selection: Binding(get: { !rawMarkdownFiles.contains(file.id) }, set: { if $0 { rawMarkdownFiles.remove(file.id) } else { rawMarkdownFiles.insert(file.id) } }), options: [("Rendered", true), ("Raw", false)]).frame(width: 170)
+                                    } else if !MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty {
                                         Button(diagramPreview ? "Raw diff" : "Preview") { diagramPreview.toggle() }.help("Toggle Mermaid diagram preview")
                                     }
                                     Toggle("Reviewed", isOn: Binding(get: { isReviewed(file.id) }, set: { markReviewed(file.id, $0) }))
                                         .toggleStyle(.checkbox).tint(AppTheme.success)
                                 }.padding(.horizontal, 12).padding(.vertical, 8).background(AppTheme.subtle)
                                 if isExpanded(file.id) && !(store.myReview(pr) == "APPROVED" && !expandedReviewed.contains(file.id)) {
-                                    if diagramPreview && (!MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty) { MermaidFilePreview(file: file) }
+                                    if MarkdownFilePreview.supports(file.id) && !rawMarkdownFiles.contains(file.id) { MarkdownFilePreview(file: file) }
+                                    else if diagramPreview && (!MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty) { MermaidFilePreview(file: file) }
                                     else { diffBody(file, availableWidth: geometry.size.width) }
                                 }
                                 else if store.myReview(pr) == "APPROVED" || (!pr.files.isEmpty && pr.files.allSatisfy({ isReviewed($0.id) })) {
@@ -1075,7 +1079,7 @@ struct ReviewWorkspace: View {
             if detailTab == "Stack" && store.stack(pr) == nil { detailTab = "Diff" }
         }
         .onChange(of: store.localReviewVersion) { _, _ in reviewProgress = FileReviewProgress.load() }
-        .onChange(of: reviewKey) { _, _ in collapsedDiffs = []; expandedReviewed = []; collapsedFolders = [] }
+        .onChange(of: reviewKey) { _, _ in rawMarkdownFiles = []; collapsedDiffs = []; expandedReviewed = []; collapsedFolders = [] }
         .task(id: pr.id + pr.head) { if pr.number > 0 && (store.demo || pr.head != "demo") { await store.loadThreads(pr) } }
         .onChange(of: selectedPR) { _, value in
             selectedFile = nil
