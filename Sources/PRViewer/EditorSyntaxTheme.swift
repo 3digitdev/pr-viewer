@@ -130,8 +130,8 @@ enum EditorThemeImport {
     static func close() { window?.close() }
     static func show() {
         if let window, window.isVisible { window.makeKeyAndOrderFront(nil); return }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 260), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        panel.title = "Syntax theme"; panel.isReleasedWhenClosed = false
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 488, height: 340), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        panel.title = "Diff syntax highlighting"; panel.isReleasedWhenClosed = false
         panel.contentView = NSHostingView(rootView: EditorSyntaxThemePicker())
         panel.center(); panel.makeKeyAndOrderFront(nil)
         window = panel
@@ -145,15 +145,17 @@ struct EditorSyntaxThemePicker: View {
     @State private var status = EditorSyntaxTheme.snapshot?["name"] as? String ?? "Code Gem (built-in)"
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Text("Diff syntax highlighting").font(.headline)
+            Text("Import your editor’s syntax colors for diffs and code blocks. This does not change the app’s light or dark appearance.").font(.callout).foregroundStyle(.secondary)
             Picker("Editor", selection: $editor) { ForEach(["Zed", "VS Code", "Neovim"], id: \.self) { Text($0) } }
-            Text(editor == "Neovim" ? "Loads your Neovim configuration in a short-lived headless process to read its highlight colors." : "Reads your editor’s configured theme from local settings and installed themes.").font(.callout).foregroundStyle(.secondary)
+            Text(editor == "Neovim" ? "Loads your Neovim configuration in a short-lived headless process to read its highlight colors." : "Reads syntax colors from your editor’s local settings and installed themes.").font(.callout).foregroundStyle(.secondary)
             Text(status).font(.callout).textSelection(.enabled)
             HStack {
                 Button("Use Code Gem") { EditorSyntaxTheme.set(nil); status = "Code Gem (built-in)" }
                 Button("Done") { EditorSyntaxTheme.close() }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
-                Button("Use current theme") {
+                Button("Import syntax colors") {
                     busy = true; let selected = editor; let dark = CodeGem.isDark
                     Task {
                         do { let data = try await Task.detached { try EditorThemeImport.load(selected, dark: dark) }.value; EditorSyntaxTheme.set(data); status = EditorSyntaxTheme.snapshot?["name"] as? String ?? selected }

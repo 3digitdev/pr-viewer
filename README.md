@@ -51,7 +51,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 
 Works with GitHub.com personal and organization repositories through your own GitHub CLI access. GitHub Enterprise is not supported. Drafts and reviewed-file progress last for the current app session and clear on approval, confirmed merge, or shutdown. Saved filters persist.
 
-Use **Appearance → Use editor theme…** to copy the current Zed, VS Code, or Neovim syntax colors. Click **Use current theme** again after changing your editor theme, or **Use Code Gem** to reset. Imports stay local. Zed/VS Code read local settings and installed theme files; Neovim briefly runs your configuration headlessly. VS Code currently uses its default local profile; semantic-token rules and editor-specific syntax categories may differ.
+Use **Appearance → Diff syntax highlighting…** to copy the current Zed, VS Code, or Neovim syntax colors for diffs and code blocks. This does not change the app’s light/dark appearance. Click **Import syntax colors** again after changing your editor theme, or **Use Code Gem** to reset. Imports stay local. Zed/VS Code read local settings and installed theme files; Neovim briefly runs your configuration headlessly. VS Code currently uses its default local profile; semantic-token rules and editor-specific syntax categories may differ.
 
 If the app crashes, share the macOS crash report from `~/Library/Logs/DiagnosticReports/` and `~/Library/Application Support/PR Viewer/Diagnostics/events.log`. When the app opens, **Diagnostics → Include latest macOS crash report → Copy Report** collects both. Review reports for private repository names and paths before sharing.
 
