@@ -4,28 +4,26 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.16.6</title>
-            <pubDate>Tue, 01 Dec 2026 10:25:08 -0600</pubDate>
+            <title>0.16.7</title>
+            <pubDate>Tue, 01 Dec 2026 10:30:10 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.7</sparkle:version>
-            <sparkle:shortVersionString>0.16.6</sparkle:shortVersionString>
+            <sparkle:version>20261201.8</sparkle:version>
+            <sparkle:shortVersionString>0.16.7</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.6 adds rendered Markdown file previews in the diff view.
+            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.16.7 clarifies the pull request header actions.
 
-- Markdown files now default to **Rendered**, including inline Mermaid diagrams.
-- Switch between **Rendered / Raw** and compare **Original / Modified** revisions. Raw restores the line diff for inline review comments.
-- Jumping to a comment automatically opens Raw so its highlighted lines remain visible.
-- Deleted Markdown files open their original revision; empty or unavailable revisions show a centered placeholder.
+- **Copy Link** now includes a text label and changes to **Copied** after copying.
+- The GitHub browser button uses an external-link icon, with a tooltip explaining that it opens the PR on GitHub in your browser. Browser-extension bypass behavior is preserved.
 
-**Update:** choose **PR Viewer → Check for Updates…** in v0.16.4 or newer. For older versions, download `PR.Viewer.zip`, unzip, and replace the app in Applications after quitting it.
+**Update:** choose **PR Viewer → Check for Updates…** in v0.16.4 or newer, or download `PR.Viewer.zip` and replace the app in Applications after quitting it.
 
 Requires Apple Silicon and macOS 14+. This remains an ad-hoc signed, non-notarized preview. Restarting clears session-only reviewed-file progress; unfinished drafts require confirmation during in-app updates.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.6/PR.Viewer.zip" length="6773115" type="application/octet-stream" sparkle:edSignature="Tv5fcDiKQFqdsteC7ohmPLGltZfFPkT3oBsYyPJwdoIlQlG6q5LN2o0Qj83mhylQxXBX4vowxNGv6jo5ZR5eBA=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.16.7/PR.Viewer.zip" length="6774217" type="application/octet-stream" sparkle:edSignature="UFdHV/F03Vd5N4lx7zZ7cj1Z/19nVX2QE6C7ZZGNFcCAT5edfdI41beQlCFRot44IXPlE1/BuFQ2y18IsGSJCQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: eP2bzKGxKLiYvK5EMOMF7lNf76SVdqLHRr3Op7EYXQIzu1K2USdVfsWPn1JGhcd0c5g21ViBYdLJ7RCxQpDXDg==
-length: 2165
+edSignature: 9x2n9BAUQMYRRAFDrnQDvWu4iA+N1nVD6kWsdD92EVrP4ucHanv5bifg+PXO6XIFT6kcC8WOk9jVZY3H54cVDA==
+length: 1967
 -->
