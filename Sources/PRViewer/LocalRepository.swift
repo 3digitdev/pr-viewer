@@ -36,8 +36,13 @@ enum Commands {
             return try Data(contentsOf: output)
         }.value
     }
-    static func ghPath() throws -> String {
-        for path in ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"] where FileManager.default.isExecutableFile(atPath: path) { return path }
+    static func ghPath(searchPath: String? = nil) throws -> String {
+        let directories = (searchPath ?? ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
+            + ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+        for directory in directories where directory.hasPrefix("/") {
+            let path = URL(fileURLWithPath: directory).appendingPathComponent("gh").path
+            if FileManager.default.isExecutableFile(atPath: path) { return path }
+        }
         throw GitHubFailure(message: "GitHub CLI was not found. Install gh and sign in using Terminal.")
     }
 }
@@ -45,7 +50,7 @@ struct LocalRepository: Sendable {
     let path: String
     let name: String
     static func open(_ path: String) async throws -> LocalRepository {
-        let root = try await Commands.run("/usr/bin/git", ["rev-parse", "--show-toplevel"], directory: path)
+        let root = try await Commands.run("/usr/bin/git", ["rev-parse", "--show-toplevel"], directory: (path as NSString).expandingTildeInPath)
         let canonical = String(decoding: root, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         let data = try await Commands.run("/usr/bin/git", ["remote", "get-url", "origin"], directory: canonical)
         let remote = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)

@@ -7,7 +7,7 @@ struct PeoplePage: Decodable, Sendable {
 struct TeamsPage: Decodable, Sendable {
     struct Organization: Decodable, Sendable {
         struct Team: Decodable, Sendable { let slug: String; let name: String }
-        let teams: GraphConnection<Team>
+        let teams: GraphConnection<Team>?
     }
     let organization: Organization?
 }
@@ -31,7 +31,7 @@ extension GitHubClient {
     @MainActor func allTeams(owner: String) async throws -> [ReviewerSuggestion] {
         var teams: [ReviewerSuggestion] = [], after: String?
         repeat {
-            let page: TeamsPage = try await graph("query($owner:String!,$after:String) { organization(login:$owner) { teams(first:100,after:$after) { nodes { slug name } pageInfo { hasNextPage endCursor } } } }", variables: ["owner": owner, "after": after as Any? ?? NSNull()])
+            let page: TeamsPage = try await graph("query($owner:String!,$after:String) { organization: repositoryOwner(login:$owner) { ... on Organization { teams(first:100,after:$after) { nodes { slug name } pageInfo { hasNextPage endCursor } } } } }", variables: ["owner": owner, "after": after as Any? ?? NSNull()])
             guard let connection = page.organization?.teams else { return [] }
             teams += connection.nodes.map { .init(login: owner + "/" + $0.slug, name: $0.name) }
             if !connection.pageInfo.hasNextPage { break }

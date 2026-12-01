@@ -710,7 +710,7 @@ struct ReviewWorkspace: View {
     @State private var urlError = ""
     @State private var showAccount = false
     @State private var opening = false
-    @State private var repositoryPath = NSHomeDirectory() + "/dev/git"
+    @State private var repositoryPath = UserDefaults.standard.string(forKey: "localRepositoryPath") ?? ""
     @State private var showRepository = false
     @State private var skipSectionRefresh = false
     @State private var gutterFrames: [String: CGRect] = [:]

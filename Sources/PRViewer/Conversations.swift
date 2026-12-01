@@ -11,7 +11,7 @@ struct ThreadComment: Decodable, Identifiable, Sendable {
     let diffHunk: String
     var isAgentComment: Bool {
         guard let login = author?.login.lowercased() else { return false }
-        return ["claude", "claude[bot]", "claude-code", "claude-code[bot]", "coderabbitai", "coderabbitai[bot]", "jump-s-workflow-bot", "jump-s-workflow-bot[bot]"].contains(login)
+        return ["claude", "claude[bot]", "claude-code", "claude-code[bot]", "coderabbitai", "coderabbitai[bot]"].contains(login) || login.hasSuffix("[bot]") || login.hasSuffix("-workflow-bot")
     }
     func agentCopy(repository: String, number: Int, location: String) -> String {
         "PR: \(repository)#\(number)\n\(location)\n\(url)\n\n\(body)"

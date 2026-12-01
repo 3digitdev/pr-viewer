@@ -12,6 +12,8 @@ Download the Apple Silicon preview from [GitHub Releases](https://github.com/3di
 
 ## Connect a repository
 
+Any GitHub.com personal or organization repository supported by your own account can be opened. No checkout location, organization, or repository is built in. Choose any existing checkout with a GitHub.com `origin`; paths containing spaces are supported. Personal repositories have no team directory. GitHub Enterprise hosts and non-GitHub remotes are not supported.
+
 1. Install GitHub CLI and sign in with `gh auth login`. The CLI account must already have access to your repository, including any organization authorization it requires.
 2. In PR Viewer, choose **Open local repository…**, select an existing checkout, and connect with `gh`.
 3. Select a PR, then a file in the middle column.
@@ -163,7 +165,7 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 63 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This compiles the app sources in verification mode and runs the custom assertion harness (currently 64 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 

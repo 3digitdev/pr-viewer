@@ -8,7 +8,7 @@
 
 ## Install the preview
 
-1. Download `PR-Viewer-0.16.0-macOS-arm64.dmg` from [Releases](https://github.com/3digitdev/pr-viewer/releases).
+1. Download `PR-Viewer-0.16.1-macOS-arm64.dmg` from [Releases](https://github.com/3digitdev/pr-viewer/releases).
 2. Open the disk image and drag **PR Viewer.app** into **Applications**. Quit an older copy before replacing it, then eject the disk image.
 3. Launch **/Applications/PR Viewer.app**.
 

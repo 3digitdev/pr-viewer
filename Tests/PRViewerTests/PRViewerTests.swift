@@ -39,6 +39,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try await validatesGitHubRequestsAndDecodesResponse()
         await translatesAuthenticationFailureWithoutLeakingToken()
         try recognizesGitHubRemotes()
+        try await repositoryLocationsArePortable()
         try await commandRunnerHandlesInputAndFailure()
         try await paginatesThreadsAndReplies()
         try graphErrorsRejectPartialSuccess()
@@ -102,7 +103,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 63 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 64 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -275,9 +276,10 @@ func graphResponse(_ request: URLRequest) -> Data {
     } else if query.contains("assignableUsers") && variables["query"] == nil {
         let next = variables["after"] is String
         data = ["repository": ["assignableUsers": ["nodes": [["login": next ? "bob" : "alice", "name": next ? "Bob" : "Alice Example"]], "pageInfo": ["hasNextPage": !next, "endCursor": next ? NSNull() : "next" as Any]]]]
-    } else if query.contains("organization(login:") {
+    } else if query.contains("organization: repositoryOwner(login:") {
+        if variables["owner"] as? String == "personal-user" { return Data(#"{"data":{"organization":{}}}"#.utf8) }
         let next = variables["after"] is String
-        data = ["organization": ["teams": ["nodes": [["slug": next ? "pod-core-systems" : "engineers", "name": next ? "Core Systems" : "Engineers"]], "pageInfo": ["hasNextPage": !next, "endCursor": next ? NSNull() : "next" as Any]]]]
+        data = ["organization": ["teams": ["nodes": [["slug": next ? "platform" : "engineers", "name": next ? "Platform" : "Engineers"]], "pageInfo": ["hasNextPage": !next, "endCursor": next ? NSNull() : "next" as Any]]]]
     } else if query.contains("assignableUsers") {
         precondition(variables["owner"] as? String == "owner" && variables["name"] as? String == "repo")
         precondition(variables["query"] as? String == "ali")
@@ -485,26 +487,26 @@ func reviewerCompletionExcludesSelectedAndDuplicateUsers() {
     let people = try await api.allPeople(repository: "owner/repo")
     let teams = try await api.allTeams(owner: "owner")
     precondition(people.map(\.login) == ["alice", "bob"])
-    precondition(teams.map(\.login) == ["owner/engineers", "owner/pod-core-systems"])
+    precondition(teams.map(\.login) == ["owner/engineers", "owner/platform"])
     let cached = try JSONDecoder().decode(DirectorySnapshot.self, from: JSONEncoder().encode(DirectorySnapshot(people: people, teams: teams)))
     precondition(cached.people == people && cached.teams == teams)
 }
 func localDirectoryMatchesNamesAndTeamSlugs() {
-    let entries = [ReviewerSuggestion(login: "alice", name: "Alice Example"), .init(login: "owner/pod-core-systems", name: "Core Systems")]
+    let entries = [ReviewerSuggestion(login: "alice", name: "Alice Example"), .init(login: "owner/platform", name: "Platform")]
     precondition(DirectorySearch.matches(entries, query: "example", selected: [], teams: false).map(\.login) == ["alice"])
-    precondition(DirectorySearch.matches(entries, query: "pod-core", selected: [], teams: true).map(\.login) == ["owner/pod-core-systems"])
+    precondition(DirectorySearch.matches(entries, query: "platform", selected: [], teams: true).map(\.login) == ["owner/platform"])
     precondition(DirectorySearch.matches(entries, query: "core", selected: [], teams: false).isEmpty)
     precondition(DirectorySearch.matches(entries, query: "alice", selected: ["ALICE"], teams: true).isEmpty)
 }
 func authorSelectionReplacesWhileReviewersAccumulate() {
     precondition(ReviewerCompletion.selecting("bob", in: ["alice"], multiple: false) == ["bob"])
-    precondition(ReviewerCompletion.selecting("owner/pod-core-systems", in: ["alice"], multiple: true) == ["alice", "owner/pod-core-systems"])
+    precondition(ReviewerCompletion.selecting("owner/platform", in: ["alice"], multiple: true) == ["alice", "owner/platform"])
 }
 func mixedReviewerSearchUnionsAndDeduplicates() async throws {
-    var filters = PRFilters(); filters.reviewers = ["alice", "owner/pod-core-systems"]
+    var filters = PRFilters(); filters.reviewers = ["alice", "owner/platform"]
     let queries = filters.queries(section: "Repositories", repository: "owner/repo", login: "me", text: "")
     precondition(queries.count == 2 && queries[0].contains("review-requested:alice") && !queries[0].contains("team-review-requested"))
-    precondition(queries[1].contains("team-review-requested:owner/pod-core-systems") && !queries[1].contains("review-requested:alice"))
+    precondition(queries[1].contains("team-review-requested:owner/platform") && !queries[1].contains("review-requested:alice"))
     let api = stubClient(); defer { api.session.invalidateAndCancel() }
     let result = try await api.searchAny(["union-users", "union-teams"], page: 1)
     precondition(result.items.map(\.number) == [3, 2, 1] && result.total_count == 3 && !result.estimated)
@@ -639,7 +641,7 @@ func agentCommentsCopyOriginalMarkdown() {
     func comment(_ login: String?) -> ThreadComment {
         ThreadComment(id: "comment", author: login.map { APIUser(login: $0) }, body: "**Fix this**\n```suggestion\nupdated()\n```", createdAt: "", url: "https://github.com/a/b/pull/1#discussion_r1", diffHunk: "")
     }
-    for login in ["claude[bot]", "claude", "claude-code[bot]", "coderabbitai", "coderabbitai[bot]", "jump-s-workflow-bot", "jump-s-workflow-bot[bot]"] {
+    for login in ["claude[bot]", "claude", "claude-code[bot]", "coderabbitai", "coderabbitai[bot]", "example-workflow-bot", "example-workflow-bot[bot]", "build-helper[bot]"] {
         let value = comment(login)
         precondition(value.isAgentComment)
         let report = value.agentCopy(repository: "a/b", number: 1, location: "file.ex • modified line 9")
@@ -1080,4 +1082,29 @@ func prLinksRouteOnlyValidGitHubPullRequests() {
     LocalReviewSession.clearAll()
     precondition(FileReviewProgress.load().revisions.isEmpty)
     precondition(defaults.object(forKey: "localComments.v2") == nil && defaults.object(forKey: store.summaryKey(prID: pr.id)) == nil)
+}
+
+@MainActor func repositoryLocationsArePortable() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for (name, remote, expected) in [("Personal Checkout", "https://github.com/personal-user/project.git", "personal-user/project"), ("Organization Checkout", "git@github.com:another-org/another-project.git", "another-org/another-project")] {
+        let checkout = folder.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: checkout, withIntermediateDirectories: true)
+        _ = try await Commands.run("/usr/bin/git", ["init", "--quiet"], directory: checkout.path)
+        _ = try await Commands.run("/usr/bin/git", ["remote", "add", "origin", remote], directory: checkout.path)
+        let found = try await LocalRepository.open(checkout.path)
+        precondition(found.name == expected)
+        let origin = try await Commands.run("/usr/bin/git", ["remote", "get-url", "origin"], directory: found.path)
+        let parsedOrigin = try LocalRepository.repositoryName(String(decoding: origin, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+        precondition(parsedOrigin == expected)
+    }
+    let executable = folder.appendingPathComponent("gh")
+    try Data("#!/bin/sh\nexit 0\n".utf8).write(to: executable)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+    let discovered = try Commands.ghPath(searchPath: folder.path)
+    precondition(discovered == executable.path)
+    let api = stubClient(); defer { api.session.invalidateAndCancel() }
+    let teams = try await api.allTeams(owner: "personal-user")
+    precondition(teams.isEmpty)
 }
