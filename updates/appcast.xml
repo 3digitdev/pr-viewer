@@ -4,26 +4,27 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.17.2</title>
-            <pubDate>Tue, 01 Dec 2026 13:40:33 -0600</pubDate>
+            <title>0.20.0</title>
+            <pubDate>Tue, 01 Dec 2026 19:38:52 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261201.11</sparkle:version>
-            <sparkle:shortVersionString>0.17.2</sparkle:shortVersionString>
+            <sparkle:version>20261201.12</sparkle:version>
+            <sparkle:shortVersionString>0.20.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[PR Viewer 0.17.2 fixes default pane sizing and adds PR URLs to quick search.
+            <description sparkle:format="markdown"><![CDATA[# PR Viewer 0.20.0
 
-- Start the PR list and file tree at approximately one-third of the window combined, with native drag handles and independent collapse controls.
-- Paste a GitHub PR URL into Cmd+K and press Enter to open it. Files/checks links work too.
-- Restrict pasted search links to the currently open repository; show a warning for another repository without fetching or opening that PR.
-- Keep the search modal responsive and dismiss it before loading the PR.
-
-Requires Apple Silicon and macOS 14+. Download PR.Viewer.zip for the pre-built app. This build is ad-hoc signed and not notarized.
+- New My PRs workspace for managing pull requests, CI, conversations, labels, target branches, and stacks without leaving the view.
+- Inspect real GitHub Actions step logs with expandable groups, search, line numbers, error highlighting, and copying.
+- Manage draft/published state, merge with confirmation, merge from the default branch, and rerun workflows or individual jobs.
+- Search repository branches and choose whose PRs appear in My PRs.
+- Navigate view history with Command–Left/Right or Command–[/].
+- Shared review and management components, background repository cache refresh, stronger cancellation and stale-response protection, and faster syntax cache lookups.
+- Larger metadata text, clickable PR and CI cards, and clearer loading and failure states.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.17.2/PR.Viewer.zip" length="6894209" type="application/octet-stream" sparkle:edSignature="SXk7fKP8Ftro1YatC0k8tAlWTYCPyZW190WCVmcJF97nxR006emscVQtT+CpCtbe6NPuHtpU+YNw/bXFfu+oCg=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.20.0/PR.Viewer.zip" length="7549492" type="application/octet-stream" sparkle:edSignature="LOZZ6assavi8ZbbYuyUJbX9Ja9Tr6MBcolQFybtHXg8zAZMzPm5et5OP+IKLKRBx/k62lRvUomnlazcR95JaDw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: GInvz0En1e4QEF0yAtIqbPV9gUxcYWqdzPX3t9iqYud1r4GHWbzbYUeyRoZpm89+WT7VcfIMrpNW2apGq/2qBA==
-length: 1933
+edSignature: B2E3Nxt2mQcEA5oS/kyr9pnrBnkJM5uFcQskOXwh/oFoPtS4RrppA9sKoobh4WUjVzyl1mVDNOyxmUuIsS8UBA==
+length: 2065
 -->
