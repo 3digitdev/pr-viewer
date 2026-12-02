@@ -88,11 +88,38 @@ struct ReviewWorkspace: View {
     @State private var dragFile = ""
     @State private var dragSide = ""
     @State private var dragRange: LineRange?
+    @State private var fileQuery = ""
+    @State private var excludedFileExtensions: Set<String> = []
     @State private var collapsedFolders: Set<String> = []
     @State private var threadHeights: [String: CGFloat] = [:]
     @State private var collapsedDiffs: Set<String> = []
     @State private var expandedReviewed: Set<String> = []
     @State private var reviewProgress = FileReviewProgress.load()
+    private var filteredFilePaths: [String] {
+        FileTreeFilter.paths(pr.files.map(\.id), query: fileQuery, excludedExtensions: excludedFileExtensions)
+    }
+    private var fileFilterControls: some View {
+        HStack(spacing: 8) {
+            TextField("Filter files…", text: $fileQuery).textFieldStyle(AppTextFieldStyle())
+                .accessibilityLabel("Filter files by path")
+            Menu {
+                let counts = Dictionary(grouping: pr.files.map(\.id), by: FileTreeFilter.fileExtension)
+                ForEach(counts.keys.sorted(), id: \.self) { ext in
+                    Button {
+                        if !excludedFileExtensions.insert(ext).inserted { excludedFileExtensions.remove(ext) }
+                    } label: {
+                        Label("\(ext.isEmpty ? "No extension" : "." + ext) (\(counts[ext]?.count ?? 0))", systemImage: excludedFileExtensions.contains(ext) ? "circle" : "checkmark")
+                    }
+                }
+                if !excludedFileExtensions.isEmpty {
+                    Divider()
+                    Button("Show all extensions") { excludedFileExtensions = [] }
+                }
+            } label: {
+                Image(systemName: "line.3.horizontal.decrease.circle" + (excludedFileExtensions.isEmpty ? "" : ".fill"))
+            }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Filter file extensions")
+        }.disabled(isLoadingPR || pr.number == 0)
+    }
     var reviewKey: String { FileReviewProgress.key(account: store.account, pr: pr) }
     func isReviewed(_ path: String) -> Bool { reviewProgress.contains(path, key: reviewKey) }
     func isExpanded(_ path: String) -> Bool { !collapsedDiffs.contains(path) && (!isReviewed(path) || expandedReviewed.contains(path)) }
@@ -244,13 +271,17 @@ struct ReviewWorkspace: View {
                         .disabled(isLoadingPR || tests.isEmpty)
                         .help(!tests.isEmpty && tests.allSatisfy { isReviewed($0) } ? "Unmark all Elixir test files" : "Mark all Elixir test files reviewed")
                     }
+                    fileFilterControls
                 }.padding()
                 Divider()
                 ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                     let commentCounts = fileCommentCounts
-                    ForEach(FileTreeEntry.rows(paths: pr.files.map(\.id), collapsed: collapsedFolders)) { entry in
+                    if filteredFilePaths.isEmpty && !pr.files.isEmpty {
+                        Text("No matching files").foregroundStyle(AppTheme.secondary).frame(maxWidth: .infinity).padding(.vertical, 24)
+                    }
+                    ForEach(FileTreeEntry.rows(paths: filteredFilePaths, collapsed: fileQuery.isEmpty ? collapsedFolders : [])) { entry in
                         HStack(spacing: 6) {
                             if entry.folder {
                                 Button {
@@ -574,7 +605,7 @@ if activeView == .review {
             if !restoringHistory && detailTab == "Stack" && store.stack(pr) == nil { detailTab = "Diff" }
         }
         .onChange(of: store.localReviewVersion) { _, _ in reviewProgress = FileReviewProgress.load() }
-        .onChange(of: reviewKey) { _, _ in rawMarkdownFiles = []; collapsedDiffs = []; expandedReviewed = []; collapsedFolders = [] }
+        .onChange(of: reviewKey) { _, _ in fileQuery = ""; excludedFileExtensions = []; rawMarkdownFiles = []; collapsedDiffs = []; expandedReviewed = []; collapsedFolders = [] }
         .task(id: pr.id + pr.head) { if pr.number > 0 && (store.demo || pr.head != "demo") { await store.loadThreads(pr) } }
         .onChange(of: selectedPR) { _, value in
             selectedFile = nil
@@ -738,7 +769,7 @@ if activeView == .review {
     }
     func moveFile(_ direction: Int) {
         focus = .files; detailTab = "Diff"
-        selectedFile = ListNavigation.destination(in: pr.files.map(\.id), selected: selectedFile, direction: direction)
+        selectedFile = ListNavigation.destination(in: filteredFilePaths, selected: selectedFile, direction: direction)
         detailTab = "Diff"
     }
     func refreshManagedPR() {
@@ -837,7 +868,7 @@ if activeView == .review {
                 ForEach(file.lines) { line in
                     Group {
                         if (side == "LEFT" && line.kind == .added) || (side == "RIGHT" && line.kind == .removed) {
-                            Color.clear.frame(height: 28)
+                            Color.clear.frame(height: 22)
                         } else {
                             codeRow(line, file: file, side: side, highlighted: highlighted[line.id])
                         }
@@ -868,7 +899,7 @@ if activeView == .review {
                 Image(systemName: "plus.circle").foregroundStyle(AppTheme.secondary)
             }.buttonStyle(.plain).help("Add inline comment").disabled(line.kind == .header || (side == "LEFT" ? line.old : line.new) == nil)
             Text((side == "LEFT" ? line.old : line.new).map(String.init) ?? "")
-                .foregroundStyle(CodeGem.gutter).frame(width: 30, height: 28, alignment: .trailing)
+                .foregroundStyle(CodeGem.gutter).frame(width: 30, height: 22, alignment: .trailing)
                 .contentShape(Rectangle())
                 .background(GeometryReader { geometry in
                     Color.clear.preference(key: GutterFrames.self, value: inUnified == unified ? [file.id + "|" + side + "|" + String(line.id): geometry.frame(in: .named("diff-" + file.id))] : [:])
@@ -877,7 +908,7 @@ if activeView == .review {
             Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(AppTheme.secondary)
             Text(highlighted ?? AttributedString(line.text))
             Spacer(minLength: 12)
-        }.font(.system(size: 12, design: .monospaced)).padding(.horizontal, 8).frame(height: 28)
+        }.font(.system(size: 12, design: .monospaced)).padding(.horizontal, 8).frame(height: 22)
             .background(line.kind == .added ? Color.green.opacity(0.12) : line.kind == .removed ? Color.red.opacity(0.12) : Color.clear)
             .contentShape(Rectangle())
                 .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("diff-" + file.id))
@@ -1013,8 +1044,8 @@ struct CommentComposer: View {
                 Button(savedAfterFailure ? "Close" : "Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
-                Button("Post now") { submit(true) }.disabled(empty || busy || savedAfterFailure)
-                Button("Add to review") { submit(false) }.buttonStyle(AppButtonStyle(primary: true)).disabled(empty || busy || savedAfterFailure)
+                Button("Submit") { submit(true) }.disabled(empty || busy || savedAfterFailure)
+                Button("Add to Review") { submit(false) }.buttonStyle(AppButtonStyle(primary: true)).disabled(empty || busy || savedAfterFailure)
             }
         }.padding(24).appAppearance().interactiveDismissDisabled(busy)
     }

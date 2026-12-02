@@ -32,6 +32,8 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 @main enum Verification {
     static func main() async throws {
         try await ciLogsPreserveOutputGroupingAndCacheLifetime()
+        try await postedCommentMutationsRespectOwnershipAndConfirmation()
+        fileFiltersCombinePathsAndExtensions()
         viewHistoryPreservesBackForwardAndBranches()
         await backgroundSyntaxMatchesSynchronousRendering()
         await repositoryRefreshCoordinatesCadenceAndScopes()

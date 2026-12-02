@@ -9,6 +9,9 @@ struct ThreadComment: Decodable, Identifiable, Sendable {
     let createdAt: String
     let url: String
     let diffHunk: String
+    var viewerCanUpdate: Bool? = nil
+    var viewerCanDelete: Bool? = nil
+    var viewerDidAuthor: Bool? = nil
     var isAgentComment: Bool {
         guard let login = author?.login.lowercased() else { return false }
         return ["claude", "claude[bot]", "claude-code", "claude-code[bot]", "coderabbitai", "coderabbitai[bot]"].contains(login) || login.hasSuffix("[bot]") || login.hasSuffix("-workflow-bot")
@@ -88,7 +91,7 @@ extension GitHubClient {
           repository(owner:$owner,name:$name) { pullRequest(number:$number) {
             reviewThreads(first:100,after:$after) {
               nodes { id path line originalLine startLine originalStartLine diffSide isResolved isOutdated viewerCanReply viewerCanResolve viewerCanUnresolve
-                comments(first:100) { nodes { id author { login } body createdAt url diffHunk } pageInfo { hasNextPage endCursor } }
+                comments(first:100) { nodes { id author { login } body createdAt url diffHunk viewerCanUpdate viewerCanDelete viewerDidAuthor } pageInfo { hasNextPage endCursor } }
               } pageInfo { hasNextPage endCursor }
             }
           } }
@@ -110,7 +113,7 @@ extension GitHubClient {
             var seen = Set<String>()
             while page.pageInfo.hasNextPage {
                 guard let after = page.pageInfo.endCursor, seen.insert(after).inserted else { throw GitHubFailure(message: "GitHub returned an invalid reply cursor.") }
-                let data: ThreadCommentsData = try await graph("query($id:ID!,$after:String!) { node(id:$id) { ... on PullRequestReviewThread { comments(first:100,after:$after) { nodes { id author { login } body createdAt url diffHunk } pageInfo { hasNextPage endCursor } } } } }", variables: ["id": result[index].id, "after": after])
+                let data: ThreadCommentsData = try await graph("query($id:ID!,$after:String!) { node(id:$id) { ... on PullRequestReviewThread { comments(first:100,after:$after) { nodes { id author { login } body createdAt url diffHunk viewerCanUpdate viewerCanDelete viewerDidAuthor } pageInfo { hasNextPage endCursor } } } } }", variables: ["id": result[index].id, "after": after])
                 guard let next = data.node?.comments else { throw GitHubFailure(message: "Conversation no longer available. Refresh to try again.") }
                 result[index].comments.nodes += next.nodes; page = next
                 if seen.count >= 100 { throw GitHubFailure(message: "Too many replies to load completely.") }
@@ -295,6 +298,7 @@ struct ReviewThreadCard: View {
                                                 copiedComment = comment.id
                                             }.buttonStyle(AppButtonStyle())
                                         }
+                                        PostedCommentActions(store: store, pr: pr, comment: comment)
                                         if let url = URL(string: comment.url), url.scheme == "https", url.host == "github.com" { Link("GitHub", destination: url) }
                                     }.font(AppTheme.metadataFont)
                                     MarkdownComment(comment.body).frame(maxWidth: .infinity, alignment: .leading)
@@ -386,6 +390,8 @@ struct InlineDraftGroup: View {
     let file: ChangedFile
     let row: Int?
     var side: String? = nil
+    @State private var submitting: UUID?
+    @State private var submissionError = ""
     var comments: [ReviewComment] {
         store.comments.filter { comment in
             guard comment.pr == pr.id, comment.account == store.account, comment.file == file.id, side == nil || comment.side == side else { return false }
@@ -400,8 +406,21 @@ struct InlineDraftGroup: View {
                     Text("\(comment.side == "LEFT" ? "Original" : "Modified") line\(comment.startLine.map { "s \($0)–" } ?? " ")\(comment.line)")
                     Spacer()
                     Text(comment.posted ? (store.demo ? "Simulated" : "Posted") : (comment.commit == pr.head ? "Draft" : "Outdated draft")).foregroundStyle(AppTheme.secondary)
-                    if !comment.posted { Button("Delete", role: .destructive) { store.comments.removeAll { $0.id == comment.id } } }
-                }.font(AppTheme.metadataFont)
+                    if !comment.posted {
+                        if submitting == comment.id { ProgressView().controlSize(.small) }
+                        Button("Submit") {
+                            submitting = comment.id; submissionError = ""
+                            Task { @MainActor in
+                                defer { submitting = nil }
+                                do { try await store.send(pr: pr, event: "IMMEDIATE", summary: "", selected: [comment]) }
+                                catch { submissionError = error.localizedDescription + " Draft retained. Check GitHub before retrying an uncertain submission." }
+                            }
+                        }.disabled(store.posting || submitting != nil || comment.commit != pr.head)
+                        Button("Delete", role: .destructive) { store.comments.removeAll { $0.id == comment.id } }
+                            .disabled(store.posting || submitting != nil)
+                    }
+                }.font(AppTheme.metadataFont).buttonStyle(AppButtonStyle()).fixedSize(horizontal: false, vertical: true)
+                if !submissionError.isEmpty { Text(submissionError).foregroundStyle(AppTheme.removed) }
                 MarkdownComment(comment.body)
             }.padding(12).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppTheme.divider, lineWidth: 0.75)).padding(12)

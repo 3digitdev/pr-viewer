@@ -1,5 +1,16 @@
 import SwiftUI
 
+enum FileTreeFilter {
+    static func fileExtension(_ path: String) -> String {
+        (path as NSString).pathExtension.lowercased()
+    }
+    static func paths(_ paths: [String], query: String, excludedExtensions: Set<String>) -> [String] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return paths.filter { !excludedExtensions.contains(fileExtension($0)) &&
+            (term.isEmpty || $0.localizedCaseInsensitiveContains(term)) }
+    }
+}
+
 struct FileTreeEntry: Identifiable {
     let id: String
     let name: String

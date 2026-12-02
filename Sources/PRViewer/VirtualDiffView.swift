@@ -151,7 +151,7 @@ struct VirtualDiffView: NSViewRepresentable {
         }
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-            if case .code = rows[row] { return 28 }
+            if case .code = rows[row] { return 22 }
             return heights[row] ?? 180
         }
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -194,7 +194,7 @@ struct VirtualDiffView: NSViewRepresentable {
             case .outside: content = parent.outside ?? AnyView(EmptyView())
             case .code: return AnyView(EmptyView())
             }
-            let width = max(100, container?.table.bounds.width ?? 800)
+            let width = max(100, (container?.table.tableColumns.first?.width ?? 800) - 16)
             let expectedIdentity = identity, expectedMode = parent.unified
             let expectedKey = annotationKey(row)
             return AnyView(content.frame(width: width).fixedSize(horizontal: false, vertical: true)
@@ -293,7 +293,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
         scroll.documentView = table; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
         scroll.drawsBackground = true; scroll.backgroundColor = NSColor(CodeGem.background)
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("diff")); column.resizingMask = .autoresizingMask
-        table.addTableColumn(column); table.headerView = nil; table.intercellSpacing = .zero; table.rowHeight = 28
+        table.addTableColumn(column); table.headerView = nil; table.intercellSpacing = .zero; table.rowHeight = 22
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle; table.backgroundColor = NSColor(CodeGem.background)
         table.usesAutomaticRowHeights = false
         table.selectionHighlightStyle = .none; table.allowsEmptySelection = true; table.focusRingType = .none
@@ -385,7 +385,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
         let sides = parent.unified ? [line.kind == .removed ? "LEFT" : "RIGHT"] : ["LEFT", "RIGHT"]
         let width = bounds.width / CGFloat(sides.count)
         for (index, side) in sides.enumerated() {
-            let pane = NSRect(x: CGFloat(index) * width, y: 0, width: width, height: 28)
+            let pane = NSRect(x: CGFloat(index) * width, y: 0, width: width, height: 22)
             guard parent.unified || !((side == "LEFT" && line.kind == .added) || (side == "RIGHT" && line.kind == .removed)) else { continue }
             NSGraphicsContext.saveGraphicsState(); pane.clip()
             if line.kind == .added || line.kind == .removed {
@@ -399,7 +399,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
             if line.kind != .header {
                 // Draw a crisp 14 pt plus in an 18 pt rounded target; the
                 // previous text glyph was too small at the 12 pt code font.
-                let addRect = NSRect(x: pane.minX + 5, y: 5, width: 18, height: 18)
+                let addRect = NSRect(x: pane.minX + 5, y: 2, width: 18, height: 18)
                 NSColor(AppTheme.secondary).withAlphaComponent(0.14).setFill()
                 NSBezierPath(roundedRect: addRect, xRadius: 4, yRadius: 4).fill()
                 NSColor(AppTheme.secondary).setStroke()
@@ -413,13 +413,13 @@ private struct NativeAnnotationHeight: PreferenceKey {
                 plus.stroke()
                 if let number {
                     let text = String(number) as NSString
-                    text.draw(at: NSPoint(x: pane.minX + 62 - text.size(withAttributes: attrs).width, y: 6), withAttributes: attrs)
+                    text.draw(at: NSPoint(x: pane.minX + 62 - text.size(withAttributes: attrs).width, y: 3), withAttributes: attrs)
                 }
-                (line.kind == .added ? "+" : line.kind == .removed ? "−" : " " as NSString).draw(at: NSPoint(x: pane.minX + 70, y: 6), withAttributes: attrs)
+                (line.kind == .added ? "+" : line.kind == .removed ? "−" : " " as NSString).draw(at: NSPoint(x: pane.minX + 70, y: 3), withAttributes: attrs)
             }
-            let codeRect = NSRect(x: pane.minX + 88, y: 0, width: max(0, width - 88), height: 28); codeRect.clip()
+            let codeRect = NSRect(x: pane.minX + 88, y: 0, width: max(0, width - 88), height: 22); codeRect.clip()
             let text = (side == "LEFT" ? owner.left : owner.right)[line.id] ?? NSAttributedString(string: line.text, attributes: attrs)
-            text.draw(at: NSPoint(x: codeRect.minX - owner.offsets[parent.unified ? 0 : index], y: 6))
+            text.draw(at: NSPoint(x: codeRect.minX - owner.offsets[parent.unified ? 0 : index], y: 3))
             NSGraphicsContext.restoreGraphicsState()
         }
     }

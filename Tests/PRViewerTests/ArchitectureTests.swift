@@ -302,3 +302,14 @@ func boundedPagesNeverReportPartialSuccess() async throws {
     }
     CodeGem.clearCache()
 }
+
+func fileFiltersCombinePathsAndExtensions() {
+    let paths = ["lib/a.ex", "test/a_test.exs", "README.md", "Makefile", "assets/ICON.PNG"]
+    precondition(FileTreeFilter.paths(paths, query: " A_ ", excludedExtensions: []) == ["test/a_test.exs"])
+    precondition(FileTreeFilter.paths(paths, query: "", excludedExtensions: ["ex", "exs"]) == ["README.md", "Makefile", "assets/ICON.PNG"])
+    precondition(FileTreeFilter.paths(paths, query: "assets", excludedExtensions: ["png"]).isEmpty)
+    precondition(FileTreeFilter.paths(paths, query: "", excludedExtensions: [""]).count == 4)
+    precondition(FileTreeFilter.paths(paths, query: "", excludedExtensions: []) == paths)
+    let filtered = FileTreeFilter.paths(paths, query: "a_test", excludedExtensions: [])
+    precondition(FileTreeEntry.rows(paths: filtered, collapsed: []).map(\.id) == ["test", "test/a_test.exs"])
+}
