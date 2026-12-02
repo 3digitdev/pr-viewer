@@ -254,7 +254,7 @@ struct ReviewThreadCard: View {
             HStack {
                 Button { store.threadExpansion[expansionKey] = !expanded } label: {
                     Label("\(thread.comments.nodes.count) \(thread.comments.nodes.count == 1 ? "comment" : "comments")", systemImage: expanded ? "chevron.down" : "chevron.right")
-                }.buttonStyle(.plain).help(expanded ? "Collapse conversation" : "Expand conversation")
+                }.buttonStyle(.plain).accessibilityLabel(expanded ? "Collapse conversation" : "Expand conversation")
                 Spacer()
                 if let openFile {
                     Button("Jump to diff", systemImage: "arrow.up.forward.square") { openFile() }

@@ -33,6 +33,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
     static func main() async throws {
         try await ciLogsPreserveOutputGroupingAndCacheLifetime()
         viewHistoryPreservesBackForwardAndBranches()
+        await backgroundSyntaxMatchesSynchronousRendering()
         await repositoryRefreshCoordinatesCadenceAndScopes()
         try await repositoryBranchCacheRetainsAndRefreshes()
         try await latestDirectoryRefreshWins()

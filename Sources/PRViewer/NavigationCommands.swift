@@ -6,6 +6,9 @@ struct WorkspaceActions {
     var back: () -> Void
     var forward: () -> Void
     var enabled: Bool
+    var switchViewEnabled: Bool
+    var showReviewView: () -> Void
+    var showMyPRsView: () -> Void
     var refreshEnabled: Bool
     var reviewEnabled: Bool
     var previousPageEnabled: Bool
@@ -49,8 +52,11 @@ struct ReviewMenuCommands: SwiftUI.Commands {
             Button("Search Pull Requests") { actions?.search() }.keyboardShortcut("f").disabled(actions?.enabled != true)
             Button("Refresh") { actions?.refresh() }.keyboardShortcut("r").disabled(actions?.refreshEnabled != true)
             Divider()
-            Button("Focus Pull Requests") { actions?.focusPRs() }.keyboardShortcut("1").disabled(actions?.enabled != true)
-            Button("Focus Changed Files") { actions?.focusFiles() }.keyboardShortcut("2").disabled(actions?.enabled != true)
+            Button("PR Review") { actions?.showReviewView() }.keyboardShortcut("1").disabled(actions?.switchViewEnabled != true)
+            Button("My PRs") { actions?.showMyPRsView() }.keyboardShortcut("2").disabled(actions?.switchViewEnabled != true)
+            Divider()
+            Button("Focus Pull Requests") { actions?.focusPRs() }.disabled(actions?.enabled != true)
+            Button("Focus Changed Files") { actions?.focusFiles() }.disabled(actions?.enabled != true)
             Button("Show Diff") { actions?.diff() }.keyboardShortcut("3").disabled(actions?.enabled != true)
             Button("Show Conversations") { actions?.conversations() }.keyboardShortcut("4").disabled(actions?.enabled != true)
             Divider()

@@ -157,6 +157,8 @@ struct PRFilterEditor: View {
                 }
             }
 
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
             ReviewerAutocomplete(selected: $filters.authors, query: $authorQuery, login: login, entries: directory, authors: true)
             ReviewerAutocomplete(selected: $filters.reviewers, query: $reviewerQuery, login: login, entries: directory)
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
@@ -170,6 +172,9 @@ struct PRFilterEditor: View {
                 }
             }
             if !failure.isEmpty { Text(failure).foregroundStyle(.red) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.defaultScrollAnchor(.topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 Button("Reset") { selectedSet = ""; setName = ""; filters = PRFilters(); authorQuery = ""; reviewerQuery = ""; failure = "" }
                 Spacer()
@@ -183,7 +188,7 @@ struct PRFilterEditor: View {
                     } catch { failure = error.localizedDescription }
                 }.buttonStyle(AppButtonStyle(primary: true)).keyboardShortcut(.defaultAction).disabled(!reviewerQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !authorQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-        }.padding(20).frame(width: 480).background(AppTheme.surface).foregroundStyle(AppTheme.text).font(AppTheme.font(13)).buttonStyle(AppButtonStyle()).tint(AppTheme.secondary)
+        }.padding(20).frame(width: 480, height: 600).background(AppTheme.surface).foregroundStyle(AppTheme.text).font(AppTheme.font(13)).buttonStyle(AppButtonStyle()).tint(AppTheme.secondary)
             .overlayPreferenceValue(PickerDropdownPreference.self) { dropdowns in
                 GeometryReader { geometry in
                     ForEach(Array(dropdowns.enumerated()), id: \.offset) { _, dropdown in

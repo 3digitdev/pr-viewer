@@ -13,7 +13,7 @@ struct WorkspacePaneDivider: NSViewRepresentable {
         view.currentWidth = width
         view.enabled = enabled
         view.lineColor = NSColor(AppTheme.divider)
-        view.toolTip = enabled ? "Drag to resize pane" : nil
+        view.toolTip = nil
         view.needsDisplay = true
         view.window?.invalidateCursorRects(for: view)
     }

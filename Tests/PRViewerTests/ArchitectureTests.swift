@@ -261,6 +261,19 @@ func boundedPagesNeverReportPartialSuccess() async throws {
 }
 
 @MainActor func viewHistoryPreservesBackForwardAndBranches() {
+    var swipe = HistorySwipe()
+    swipe.begin(allowed: true); swipe.add(x: 120, y: 4)
+    precondition(swipe.end() == 1 && swipe.end() == nil)
+    swipe.begin(allowed: true); swipe.add(x: -120, y: 4)
+    precondition(swipe.end() == -1)
+    swipe.begin(allowed: true); swipe.add(x: 30, y: 0)
+    precondition(swipe.end() == nil)
+    swipe.begin(allowed: true); swipe.add(x: 120, y: 90)
+    precondition(swipe.end() == nil)
+    swipe.begin(allowed: false); swipe.add(x: 120, y: 0)
+    precondition(swipe.end() == nil)
+    swipe.begin(allowed: true); swipe.add(x: 120, y: 0)
+    precondition(swipe.end(cancelled: true) == nil)
     let history = ViewHistory<Int>()
     history.record(1); history.record(1); history.record(2); history.record(3)
     precondition(history.entries == [1, 2, 3] && history.destination(1) == nil)
@@ -275,4 +288,17 @@ func boundedPagesNeverReportPartialSuccess() async throws {
     let visit = WorkspaceVisit(location: .myPRDetail, repository: "owner/repo", prID: "owner/repo#10", tab: "CI", author: "colleague")
     let visits = ViewHistory<WorkspaceVisit>(); visits.record(visit)
     precondition(visits.current == visit)
+}
+
+@MainActor func backgroundSyntaxMatchesSynchronousRendering() async {
+    let patch = "@@ -1,2 +1,2 @@\n def sample do\n-  1\n+  2"
+    let file = ChangedFile(id: "sample.ex", lines: PatchParser.parse(patch), oldSource: "def sample do\n  1", newSource: "def sample do\n  2")
+    for side in ["LEFT", "RIGHT"] {
+        CodeGem.clearCache()
+        let expected = CodeGem.highlighted(file, side: side)
+        CodeGem.clearCache()
+        await CodeGem.warm(file, side: side)
+        precondition(CodeGem.highlighted(file, side: side) == expected)
+    }
+    CodeGem.clearCache()
 }

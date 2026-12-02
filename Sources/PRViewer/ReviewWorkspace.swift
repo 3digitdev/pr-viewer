@@ -14,6 +14,7 @@ struct ReviewWorkspace: View {
     @State private var store = ReviewStore()
     @State private var incomingLink = IncomingPRLink.shared
     @State private var workspaceReady = false
+    @State private var commandHeld = false
     @State private var history = ViewHistory<WorkspaceVisit>()
     @State private var restoringHistory = false
     @State private var location: WorkspaceLocation = .review
@@ -191,13 +192,20 @@ struct ReviewWorkspace: View {
                     if store.totalResults > 1000 { Text("Only the first 1,000 matches are browsable. Narrow your search for more.").font(AppTheme.smallMetadataFont).foregroundStyle(AppTheme.secondary) }
                 }
                 ScrollViewReader { proxy in
-                List(visiblePRs, selection: Binding(get: { selectedPR }, set: { selectedPR = $0 })) { item in
+                List(visiblePRs) { item in
+                    Button { selectedPR = item.id } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.title).fontWeight(.medium)
                         Text("\(item.repository) #\(String(item.number))").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
                         Text("by \(store.authorLabel(item.author))").font(AppTheme.smallMetadataFont).foregroundStyle(AppTheme.secondary)
                         PRMetrics(pr: item, stack: store.stackPosition(item))
-                    }.padding(.vertical, 6).tag(item.id).id(item.id).help(item.title)
+                    }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(AppTheme.text)
+                        .background(selectedPR == item.id ? AppTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain).id(item.id).help(item.title)
+                        .listRowBackground(Color.clear)
+                        .accessibilityAddTraits(selectedPR == item.id ? .isSelected : [])
                 }.listStyle(.sidebar).scrollContentBackground(.hidden).background(AppTheme.surface).focusable(!visiblePRs.isEmpty).focused($focus, equals: .pullRequests)
                     .onChange(of: selectedPR) { _, id in if let id { proxy.scrollTo(id) } }
                     .onAppear { if let selectedPR { proxy.scrollTo(selectedPR) } }
@@ -346,7 +354,7 @@ struct ReviewWorkspace: View {
                             copiedPR = pr.id
                             Task { try? await Task.sleep(for: .seconds(2)); if copiedPR == pr.id { copiedPR = "" } }
                         } label: { Label(copiedPR == pr.id ? "Copied" : "Copy Link", systemImage: copiedPR == pr.id ? "checkmark" : "link") }
-                            .buttonStyle(AppButtonStyle(large: true)).foregroundStyle(AppTheme.secondary).help("Copy pull request link").accessibilityLabel("Copy pull request link")
+                            .buttonStyle(AppButtonStyle(large: true)).foregroundStyle(AppTheme.secondary).accessibilityLabel("Copy pull request link")
                         Button {
                             if let url = URL(string: "https://github.com/\(pr.repository)/pull/\(pr.number)") { _ = BrowserLinks.open(url) }
                         } label: { Label("GitHub", systemImage: "arrow.up.right.square") }
@@ -433,7 +441,7 @@ if activeView == .review {
                                     if MarkdownFilePreview.supports(file.id) {
                                         AppSegments(title: "Markdown display", selection: Binding(get: { !rawMarkdownFiles.contains(file.id) }, set: { if $0 { rawMarkdownFiles.remove(file.id) } else { rawMarkdownFiles.insert(file.id) } }), options: [("Rendered", true), ("Raw", false)]).frame(width: 170)
                                     } else if !MermaidDocument.diagrams(source: file.newSource, path: file.id).isEmpty || !MermaidDocument.diagrams(source: file.oldSource, path: file.id).isEmpty {
-                                        Button(diagramPreview ? "Raw diff" : "Preview") { diagramPreview.toggle() }.help("Toggle Mermaid diagram preview")
+                                        Button(diagramPreview ? "Raw diff" : "Preview") { diagramPreview.toggle() }
                                     }
                                     Toggle("Reviewed", isOn: Binding(get: { isReviewed(file.id) }, set: { markReviewed(file.id, $0) }))
                                         .toggleStyle(.checkbox).tint(AppTheme.success)
@@ -472,15 +480,7 @@ if activeView == .review {
     }
     private var workspaceContent: some View {
         HStack(spacing: 0) {
-        ViewsNavigation(selection: Binding(get: { activeView }, set: { destination in
-            guard destination != activeView else { return }
-            if destination == .mine {
-                guard store.transitionDetail(to: nil) else { return }
-                selectedPR = nil; location = .myPRList; management.reset("")
-            }
-            if destination == .review && detailTab == "Manage" { detailTab = "Diff" }
-            activeView = destination
-        })).disabled(store.posting || store.busy)
+        ViewsNavigation(selection: Binding(get: { activeView }, set: { switchWorkspace($0) }), commandHeld: commandHeld).disabled(store.posting || store.busy)
         if location.showsDetail {
         VStack(spacing: 0) {
         workspaceColumns
@@ -505,7 +505,7 @@ if activeView == .review {
         .onPreferenceChange(GutterFrames.self) { gutterFrames = $0 }
         .toolbar(removing: .sidebarToggle)
         .focusedSceneValue(\.workspaceActions, workspaceActions)
-        .background(HistoryArrowShortcuts(actions: workspaceActions).frame(width: 0, height: 0))
+        .background(HistoryArrowShortcuts(actions: workspaceActions, commandHeld: $commandHeld).frame(width: 0, height: 0))
         .task(id: historyVisit) {
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled, workspaceReady else { return }
@@ -702,10 +702,19 @@ if activeView == .review {
         myPRDirectory.selectAuthor(visit.author ?? store.login, current: store.login)
         location = visit.location; detailTab = visit.tab; management.reset(visit.prID ?? "")
     }
+    private func switchWorkspace(_ destination: WorkspaceView) {
+        guard destination != activeView, !store.posting, !store.busy else { return }
+        if destination == .mine {
+            guard store.transitionDetail(to: nil) else { return }
+            selectedPR = nil; location = .myPRList; management.reset("")
+        }
+        if destination == .review && detailTab == "Manage" { detailTab = "Diff" }
+        activeView = destination
+    }
     var workspaceActions: WorkspaceActions {
         let enabled = !showQuickSearch && !showFilters && !showURL && !showRepository && !showAccount && !showReview && target == nil && !store.posting && store.replyEditorCount == 0 && store.error == nil
         let paging = enabled && activeView == .review && !store.demo && !store.busy && query.trimmingCharacters(in: .whitespacesAndNewlines) == store.activeSearchText && store.filters == store.activeFilters
-        return WorkspaceActions(backEnabled: enabled && history.destination(-1) != nil, forwardEnabled: enabled && history.destination(1) != nil, back: { navigateHistory(-1) }, forward: { navigateHistory(1) }, enabled: enabled, refreshEnabled: enabled && !store.demo && !store.busy,
+        return WorkspaceActions(backEnabled: enabled && history.destination(-1) != nil, forwardEnabled: enabled && history.destination(1) != nil, back: { navigateHistory(-1) }, forward: { navigateHistory(1) }, enabled: enabled, switchViewEnabled: enabled && !store.busy, showReviewView: { switchWorkspace(.review) }, showMyPRsView: { switchWorkspace(.mine) }, refreshEnabled: enabled && !store.demo && !store.busy,
             reviewEnabled: enabled && activeView == .review && pr.number > 0 && !pr.files.isEmpty,
             previousPageEnabled: paging && store.page > 1, nextPageEnabled: paging && store.canNextPage,
             search: { focusPane(.search) }, quickSearch: { showQuickSearch = true },
@@ -864,7 +873,7 @@ if activeView == .review {
                 .background(GeometryReader { geometry in
                     Color.clear.preference(key: GutterFrames.self, value: inUnified == unified ? [file.id + "|" + side + "|" + String(line.id): geometry.frame(in: .named("diff-" + file.id))] : [:])
                 })
-                .help("Drag across rows to comment on a range")
+
             Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(AppTheme.secondary)
             Text(highlighted ?? AttributedString(line.text))
             Spacer(minLength: 12)
@@ -917,7 +926,7 @@ struct AccountView: View {
                     Text(cliStatus).font(.headline)
                     Spacer()
                     Button { Task { await checkCLI() } } label: { Image(systemName: "arrow.clockwise") }
-                        .help("Check GitHub CLI sign-in again").disabled(checkingCLI)
+                        .disabled(checkingCLI)
                 }
                 if cliLogin != nil {
                     Text("Use your existing GitHub access—no token needed.").font(.callout).foregroundStyle(AppTheme.secondary)

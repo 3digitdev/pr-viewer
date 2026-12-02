@@ -420,8 +420,8 @@ import SwiftUI
         // Warm every file before publishing the PR, so tree navigation does no parsing.
         for file in changedFiles {
             guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
-            _ = CodeGem.highlighted(file, side: "LEFT")
-            _ = CodeGem.highlighted(file, side: "RIGHT")
+            await CodeGem.warm(file, side: "LEFT")
+            await CodeGem.warm(file, side: "RIGHT")
             await Task.yield()
         }
         func size(_ files: [ChangedFile]) -> Int {

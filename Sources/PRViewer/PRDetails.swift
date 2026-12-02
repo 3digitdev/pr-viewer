@@ -146,7 +146,7 @@ private struct CICheckRow: View {
             HStack(spacing: 10) {
                 if hasDetails {
                     Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(AppTheme.metadataFont) }
-                        .buttonStyle(.plain).help(expanded ? "Collapse details" : "Expand details")
+                        .buttonStyle(.plain).accessibilityLabel(expanded ? "Collapse details" : "Expand details")
                 }
                 Image(systemName: check.icon).foregroundStyle(check.color)
                 Text(check.name).fontWeight(.medium)

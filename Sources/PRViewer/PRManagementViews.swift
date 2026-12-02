@@ -24,7 +24,7 @@ struct ManagedPRControls: View {
                     Button("Merge from \(info.default_branch)", systemImage: "arrow.triangle.merge") {
                         showMergeFrom = true
                     }.disabled(!writable || model.loading || model.behind == nil || model.behind == 0 || pull.head.repo?.full_name.lowercased() != pr.repository.lowercased())
-                        .help("Merge the default branch into this PR branch, without rebasing")
+
                     if let behind = model.behind { Text(behind == 0 ? "Up to date" : "\(behind) commits behind \(info.default_branch)").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary) }
                 }
                 Spacer()
@@ -114,7 +114,7 @@ struct ManagedSettingsView: View {
                             }
                         } label: {
                             Label(label.name, systemImage: selected ? "checkmark.circle.fill" : "circle").lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        }.help(label.name)
+                        }
                     }
                 }.padding(2)
                 }.frame(height: min(220, CGFloat(max(1, model.labels.filter { labelSearch.isEmpty || $0.name.localizedCaseInsensitiveContains(labelSearch) }.count)) * 36))
@@ -255,7 +255,7 @@ struct ManagedCIView: View {
             HStack(spacing: 10) {
                 Button {
                     togglePipeline(run)
-                } label: { Image(systemName: expanded.contains(run.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).help("Show pipeline jobs")
+                } label: { Image(systemName: expanded.contains(run.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show pipeline jobs")
                 status(run.conclusion ?? run.status)
                 Text(run.name ?? "Workflow").fontWeight(.semibold)
                 Text("#\(run.run_number) · attempt \(run.run_attempt ?? 1)").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
@@ -278,7 +278,7 @@ struct ManagedCIView: View {
             HStack {
                 Button {
                     toggleJob(job)
-                } label: { Image(systemName: expandedJobs.contains(job.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).help("Show steps and failure details")
+                } label: { Image(systemName: expandedJobs.contains(job.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show steps and failure details")
                 status(job.conclusion ?? job.status)
                 if let url = job.html_url { copy(url); Button { open(url) } label: { Image(systemName: "arrow.up.right.square") }.help("Open job and full logs in browser") }
                 Text(job.name)

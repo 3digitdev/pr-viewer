@@ -14,12 +14,19 @@ enum WorkspaceLocation: Hashable {
 
 struct ViewsNavigation: View {
     @Binding var selection: WorkspaceView
+    var commandHeld = false
     var body: some View {
         VStack(spacing: 8) {
             ForEach(WorkspaceView.allCases, id: \.self) { view in
                 Button { selection = view } label: {
                     VStack(spacing: 8) {
-                        Image(systemName: view.icon).font(.system(size: 25, weight: .regular))
+                        HStack(spacing: 4) {
+                            Image(systemName: view.icon).font(.system(size: 25, weight: .regular))
+                            if commandHeld {
+                                Text(view == .review ? "⌘1" : "⌘2")
+                                    .font(AppTheme.font(10, weight: .medium)).foregroundStyle(AppTheme.secondary)
+                            }
+                        }
                         Text(view.rawValue).font(AppTheme.font(11, weight: selection == view ? .semibold : .medium))
                     }
                     .foregroundStyle(selection == view ? AppTheme.success : AppTheme.secondary)
@@ -29,7 +36,7 @@ struct ViewsNavigation: View {
                         if selection == view { Capsule().fill(AppTheme.success).frame(width: 3, height: 28) }
                     }
                     .contentShape(RoundedRectangle(cornerRadius: 10))
-                }.buttonStyle(.plain).help(view.rawValue)
+                }.buttonStyle(.plain)
                     .accessibilityLabel(view.rawValue)
                     .accessibilityAddTraits(selection == view ? .isSelected : [])
             }
@@ -226,7 +233,7 @@ private struct MyPRCard: View {
                 Spacer()
                 Button {
                     NSPasteboard.general.clearContents(); NSPasteboard.general.setString("https://github.com/\(repository)/pull/\(member.number)", forType: .string); copied = true
-                } label: { Label(copied ? "Copied" : "Copy link", systemImage: copied ? "checkmark" : "link") }.help("Copy PR link")
+                } label: { Label(copied ? "Copied" : "Copy link", systemImage: copied ? "checkmark" : "link") }
             }
             HStack(spacing: 18) {
                 Label(member.ci == "NONE" ? "No CI" : "CI " + member.ci.replacingOccurrences(of: "_", with: " ").capitalized,

@@ -17,7 +17,7 @@ import AppKit
         })
         #endif
     }()
-    static func color(_ hex: String) -> NSColor {
+    nonisolated static func color(_ hex: String) -> NSColor {
         var value = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         if value.count == 3 || value.count == 4 { value = value.map { String(repeating: String($0), count: 2) }.joined() }
         let hasAlpha = value.count == 8
@@ -36,9 +36,20 @@ import AppKit
     }
     private static var cache: [CacheKey: [Int: AttributedString]] = [:]
     static func clearCache() { cache.removeAll() }
-    static func highlighted(_ file: ChangedFile, side: String) -> [Int: AttributedString] {
+    private static var syntaxSnapshot: [String: [String: String]] {
+        (style["syntax"] as? [String: [String: Any]] ?? [:]).mapValues { $0.compactMapValues { $0 as? String } }
+    }
+    static func warm(_ file: ChangedFile, side: String) async {
         let key = CacheKey(revision: file.syntaxRevision, side: side, dark: isDark, theme: EditorSyntaxTheme.revision)
-        if let cached = cache[key] { return cached }
+        guard cache[key] == nil, !Task.isCancelled else { return }
+        let dark = isDark, foreground = style["editor.foreground"] as? String, syntax = syntaxSnapshot
+        let task = Task.detached(priority: .userInitiated) { render(file, side: side, dark: dark, foreground: foreground, syntax: syntax) }
+        let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        guard !Task.isCancelled, key.dark == isDark, key.theme == EditorSyntaxTheme.revision else { return }
+        if cache.count > 1000 { cache.removeAll() }
+        cache[key] = result
+    }
+    nonisolated private static func render(_ file: ChangedFile, side: String, dark: Bool, foreground: String?, syntax: [String: [String: String]]) -> [Int: AttributedString] {
         let lines = file.lines.filter { $0.kind != .header && (side == "LEFT" ? $0.old != nil : $0.new != nil) }
         let ext = (file.id as NSString).pathExtension.lowercased()
         let fullSource = side == "LEFT" ? file.oldSource : file.newSource
@@ -53,7 +64,7 @@ import AppKit
         }
         let source = fullSource ?? (prefix + rawSource)
         let nsSource = source as NSString
-        let text = NSMutableAttributedString(string: source, attributes: [.foregroundColor: color(style["editor.foreground"] as? String ?? (isDark ? "#f0e0bc" : "#1e1408"))])
+        let text = NSMutableAttributedString(string: source, attributes: [.foregroundColor: color(foreground ?? (dark ? "#f0e0bc" : "#1e1408"))])
         let supported = ["ex", "exs", "swift", "js", "jsx", "ts", "tsx", "json", "py", "rb", "sh", "bash", "yml", "yaml", "css", "scss", "html", "heex", "sql", "go", "rs", "java", "c", "h", "cpp"]
         if supported.contains(ext) {
             let hashComment = ["ex", "exs", "py", "rb", "sh", "bash", "yml", "yaml"].contains(ext)
@@ -68,17 +79,17 @@ import AppKit
                 (#"\b[a-z_][\w!?]*(?=\s*\()"#, "function"),
                 (#":[a-z_][\w!?]*"#, "string.special.symbol")
             ]
-            let syntax = style["syntax"] as? [String: [String: Any]] ?? [:]
-            let defaults = ["comment":"#1878c0", "string":"#0a7878", "keyword":"#c03818", "boolean":"#108848", "number":"#c87010", "type":"#5040c0", "function":"#0a9850", "string.special.symbol":"#B66F4E"]
+                let defaults = ["comment":"#1878c0", "string":"#0a7878", "keyword":"#c03818", "boolean":"#108848", "number":"#c87010", "type":"#5040c0", "function":"#0a9850", "string.special.symbol":"#B66F4E"]
             var resolvedColors = defaults.mapValues { color($0) }
             for token in defaults.keys {
-                if let hex = syntax[token]?["color"] as? String { resolvedColors[token] = color(hex) }
+                if let hex = syntax[token]?["color"] { resolvedColors[token] = color(hex) }
             }
-            let italicFont = NSFontManager.shared.convert(NSFont.monospacedSystemFont(ofSize: 12, weight: .regular), toHaveTrait: .italicFontMask)
+            let italicFont = NSFont(descriptor: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular).fontDescriptor.withSymbolicTraits(.italic), size: 12) ?? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
             text.beginEditing()
             // Earlier lexical categories own their spans, so keywords inside strings/comments stay untouched.
             var occupied = [Bool](repeating: false, count: text.length)
             for (pattern, category) in rules {
+                if Task.isCancelled { return [:] }
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
                 for match in regex.matches(in: source, range: NSRange(location: 0, length: text.length)) {
                     let indices = match.range.location..<NSMaxRange(match.range)
@@ -87,7 +98,7 @@ import AppKit
                     let matched = nsSource.substring(with: match.range)
                     let token = category == "lexical" ? ((matched.hasPrefix("#") || matched.hasPrefix("//") || matched.hasPrefix("/*") || matched.hasPrefix("--")) ? "comment" : "string") : category
                     text.addAttribute(.foregroundColor, value: resolvedColors[token]!, range: match.range)
-                    if syntax[token]?["font_style"] as? String == "italic" {
+                    if syntax[token]?["font_style"] == "italic" {
                         text.addAttribute(.font, value: italicFont, range: match.range)
                     }
                 }
@@ -120,6 +131,12 @@ import AppKit
                 offset += length + 1
             }
         }
+        return result
+    }
+    static func highlighted(_ file: ChangedFile, side: String) -> [Int: AttributedString] {
+        let key = CacheKey(revision: file.syntaxRevision, side: side, dark: isDark, theme: EditorSyntaxTheme.revision)
+        if let cached = cache[key] { return cached }
+        let result = render(file, side: side, dark: isDark, foreground: style["editor.foreground"] as? String, syntax: syntaxSnapshot)
         if cache.count > 1000 { cache.removeAll() }
         cache[key] = result
         return result

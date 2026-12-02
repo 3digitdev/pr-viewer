@@ -270,7 +270,7 @@ private struct StackMemberCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open PR #\(String(member.number)): " + member.title)
-                .help("Open PR #\(String(member.number))")
+
             }
     }
 }

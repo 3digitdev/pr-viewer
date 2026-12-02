@@ -162,7 +162,7 @@ struct VirtualDiffView: NSViewRepresentable {
                 cell.setAccessibilityElement(true); cell.setAccessibilityRole(.staticText)
                 cell.setAccessibilityLabel("Original \(line.old.map(String.init) ?? "") Modified \(line.new.map(String.init) ?? ""): \(line.text)")
                 cell.setAccessibilityCustomActions([NSAccessibilityCustomAction(name: "Add inline comment", target: cell, selector: #selector(NativeCodeCell.addAccessibleComment))])
-                cell.toolTip = "Click + or drag across code lines to comment"
+                cell.toolTip = nil
                 cell.needsDisplay = true
                 return cell
             }
