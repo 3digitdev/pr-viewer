@@ -46,7 +46,7 @@ struct MermaidDiagram: View {
                 Spacer()
                 Button(raw ? "Diagram" : "Source") { raw.toggle() }
                 Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(source, forType: .string) }
-            }.font(.caption)
+            }.font(AppTheme.metadataFont)
             if raw || MermaidDocument.runtime == nil {
                 if MermaidDocument.runtime == nil { Text("Diagram renderer unavailable. Rebuild or reinstall PR Viewer.").foregroundStyle(AppTheme.secondary) }
                 ScrollView(.horizontal) { Text(source).font(.system(.callout, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: true, vertical: false) }

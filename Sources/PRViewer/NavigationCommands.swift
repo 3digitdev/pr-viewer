@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct WorkspaceActions {
+    var backEnabled: Bool
+    var forwardEnabled: Bool
+    var back: () -> Void
+    var forward: () -> Void
     var enabled: Bool
     var refreshEnabled: Bool
     var reviewEnabled: Bool
@@ -38,6 +42,9 @@ struct ReviewMenuCommands: SwiftUI.Commands {
             Button("Open Local Repository…") { actions?.openRepository() }.keyboardShortcut("o", modifiers: [.command, .shift]).disabled(actions?.enabled != true)
         }
         CommandMenu("Review") {
+            Button("Back") { actions?.back() }.keyboardShortcut("[").disabled(actions?.backEnabled != true)
+            Button("Forward") { actions?.forward() }.keyboardShortcut("]").disabled(actions?.forwardEnabled != true)
+            Divider()
             Button("Find Pull Request…") { actions?.quickSearch() }.keyboardShortcut("k").disabled(actions?.enabled != true)
             Button("Search Pull Requests") { actions?.search() }.keyboardShortcut("f").disabled(actions?.enabled != true)
             Button("Refresh") { actions?.refresh() }.keyboardShortcut("r").disabled(actions?.refreshEnabled != true)

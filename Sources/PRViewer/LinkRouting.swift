@@ -84,10 +84,10 @@ struct LinkRoutingSettings: View {
                 }.buttonStyle(AppButtonStyle(primary: !preferences.enabled)).disabled(preferences.busy)
             }
             Text("Repositories: " + (PRLinkScope.repositories.isEmpty ? "None yet" : PRLinkScope.repositories.joined(separator: ", ")))
-                .font(.caption).foregroundStyle(AppTheme.secondary).textSelection(.enabled)
+                .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary).textSelection(.enabled)
             if !preferences.error.isEmpty { Text(preferences.error).foregroundStyle(.red).textSelection(.enabled) }
             Text("macOS may ask to change your default browser to PR Viewer Link Router. Disabling restores the previous browser. Apps with their own browser setting must use the system default.")
-                .font(.caption).foregroundStyle(AppTheme.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary).fixedSize(horizontal: false, vertical: true)
         }.padding(24).frame(width: 460).appAppearance().task { preferences.update() }
     }
 }

@@ -48,3 +48,35 @@ Capture a GitHub Contents API response for the desired JSON source with your exi
 `./verify.sh` includes native row recycling, independent mode scroll positions, range-comment callbacks, plain-click suppression, the accessible comment action, and source eviction under simulated network failure, in addition to the existing review tests.
 
 Live checks on the benchmark PR covered the large JSON, split/unified toggling, scrolling to historical CodeRabbit threads, the existing Reply/Resolve controls, single-line gutter comments, and a three-line drag selection. No comments or reviews were posted.
+
+
+## Development build loop
+
+Use `./dev-app.sh` for routine UI work. It uses SwiftPM's incremental debug build, creates a separate PR Viewer Preview app, skips browser helper compilation, and reuses unchanged resources/frameworks. Quit and reopen the preview to load rebuilt code. Use optimized builds for app performance measurements and release validation.
+
+Measured locally on December 1, 2026:
+
+| Operation | Time |
+| --- | ---: |
+| First SwiftPM debug compilation | 30.0 s |
+| Warm preview build, packaging and signing | 2.5 s |
+| One-file UI text edit, including relinking and packaging | 4.0 s |
+| First full verification compilation and execution | 48.5 s |
+| Verification with unchanged sources/toolchain | 1.1 s |
+
+These are local development timings, not guarantees. Broader type/API changes can invalidate more files. Verification caches compilation, never the test result: the harness still executes on every invocation. Source hashes include new/deleted files and the compiler/SDK identity. Release packaging invokes verification automatically before building the optimized application and validating signed update artifacts.
+
+## Architecture audit comparison — December 1, 2026
+
+Same Mac, Swift `-O`, same synthetic JSON fixture (1,861 source lines plus one hunk header), three runs of each executable, median elapsed time. The baseline source snapshot was captured before the architecture refactor. No employer source is in the fixture.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Cold syntax highlighting, both sides | 102.00 ms | 103.98 ms |
+| Warm syntax lookup ×100 | 23.48 ms | 0.03 ms |
+| Native diff mount/layout | 52.15 ms | 51.87 ms |
+| Native split/unified switch ×20 | 21.81 ms | 21.62 ms |
+
+Cold highlighting, mounting and mode switching are effectively unchanged within ordinary local measurement noise. Warm lookup avoids hashing the full source/patch on each call. Both renderers retained 27 available native row views for 1,862 rows. These remain offscreen component measurements, not network timings or an end-to-end frame-rate guarantee.
+
+The audit also replaces repeated whole-tree scans with one adjacency index, indexes author display names when directory data changes, and limits native annotation updates to visible rows. These algorithm changes are covered by regressions; no numerical speedup is claimed for them here. See `Architecture.md` for lifecycle and adversarial-review findings.

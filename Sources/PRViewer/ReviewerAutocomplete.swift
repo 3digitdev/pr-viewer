@@ -105,7 +105,7 @@ struct ReviewerAutocomplete: View {
     }
     private func suggestions(height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-                if visible.isEmpty { Text(authors ? "No cached matches. You can add a username manually." : "No cached matches. You can add a username or org/team manually.").font(.caption).foregroundStyle(AppTheme.secondary) }
+                if visible.isEmpty { Text(authors ? "No cached matches. You can add a username manually." : "No cached matches. You can add a username or org/team manually.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary) }
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 0) {

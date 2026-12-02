@@ -9,7 +9,7 @@ final class Diagnostics: @unchecked Sendable {
     private var lines: [String]
     private var terminationObserver: NSObjectProtocol?
     private init() {
-        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PR Viewer/Diagnostics")
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(Bundle.main.bundleIdentifier == "local.prviewer.preview" ? "PR Viewer Preview/Diagnostics" : "PR Viewer/Diagnostics")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         url = directory.appendingPathComponent("events.log")
         lines = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").components(separatedBy: "\n").filter { !$0.isEmpty }
@@ -77,7 +77,7 @@ struct DiagnosticStatusBar: View {
                 Button { showing = true } label: {
                     Label(Diagnostics.shared.errorCount() > 0 ? "Diagnostics (\(Diagnostics.shared.errorCount()))" : "Diagnostics", systemImage: "waveform.path.ecg")
                 }.buttonStyle(.plain).help("View errors and copy a diagnostic report")
-            }.font(.caption).foregroundStyle(AppTheme.secondary).padding(.horizontal, 12).padding(.vertical, 8)
+            }.font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary).padding(.horizontal, 12).padding(.vertical, 8)
         }.sheet(isPresented: $showing) { DiagnosticsPanel() }
     }
 }
@@ -88,7 +88,7 @@ struct DiagnosticsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack { Text("Diagnostics").font(AppTheme.font(21, weight: .semibold)); Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.cancelAction) }
-            Text("Recent errors are saved on this Mac across restarts. Review the report before sharing; it may contain repository names and file paths.").font(.caption).foregroundStyle(AppTheme.secondary)
+            Text("Recent errors are saved on this Mac across restarts. Review the report before sharing; it may contain repository names and file paths.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             Toggle("Include latest macOS crash report", isOn: $includeCrash).toggleStyle(.checkbox)
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 ScrollView([.vertical, .horizontal]) {

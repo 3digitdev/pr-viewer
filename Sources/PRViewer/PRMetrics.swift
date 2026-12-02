@@ -28,7 +28,7 @@ struct PRMetrics: View {
                     .help("Stack position \(stack.position) of \(stack.count), counting from the base")
                     .accessibilityLabel("Stack position \(stack.position) of \(stack.count)")
             }
-        }.font(.caption).monospacedDigit().fixedSize()
+        }.font(AppTheme.metadataFont).monospacedDigit().fixedSize()
     }
 }
 @MainActor enum PRAge {

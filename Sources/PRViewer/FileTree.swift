@@ -12,13 +12,21 @@ struct FileTreeEntry: Identifiable {
             let parts = path.split(separator: "/")
             for count in 1..<max(1, parts.count) { folders.insert(parts.prefix(count).joined(separator: "/")) }
         }
-        func children(_ parent: String, depth: Int) -> [Self] {
-            let prefix = parent.isEmpty ? "" : parent + "/"
-            let direct = folders.union(files).filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }
-            return direct.sorted {
+        // Build adjacency once. Rescanning every path for each folder was quadratic.
+        var childrenByParent: [String: [String]] = [:]
+        for path in folders.union(files) {
+            let parent = path.lastIndex(of: "/").map { String(path[..<$0]) } ?? ""
+            childrenByParent[parent, default: []].append(path)
+        }
+        for parent in Array(childrenByParent.keys) {
+            childrenByParent[parent]?.sort {
                 if folders.contains($0) != folders.contains($1) { return folders.contains($0) }
                 return $0.localizedStandardCompare($1) == .orderedAscending
-            }.flatMap { path -> [Self] in
+            }
+        }
+        func children(_ parent: String, depth: Int) -> [Self] {
+            let prefix = parent.isEmpty ? "" : parent + "/"
+            return (childrenByParent[parent] ?? []).flatMap { path -> [Self] in
                 let folder = folders.contains(path)
                 return [Self(id: path, name: String(path.dropFirst(prefix.count)), depth: depth, folder: folder)] + (folder && !collapsed.contains(path) ? children(path, depth: depth + 1) : [])
             }

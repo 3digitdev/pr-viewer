@@ -2,6 +2,7 @@
 # Create distributable artifacts from a clean release build, never a user's installed app.
 set -eu
 cd "$(dirname "$0")"
+./verify.sh
 ./build-app.sh
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Packaging/Info.plist)
 architecture=$(/usr/bin/uname -m)

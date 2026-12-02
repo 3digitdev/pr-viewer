@@ -95,12 +95,13 @@ extension GitHubClient {
         }
         """
         var result: [ReviewThread] = [], cursor: String?
+        var cursors: Set<String> = []
         for _ in 0..<100 {
             let data: ThreadPageData = try await graph(query, variables: ["owner": String(parts[0]), "name": String(parts[1]), "number": number, "after": cursor as Any? ?? NSNull()])
             guard let page = data.repository?.pullRequest?.reviewThreads else { throw GitHubFailure(message: "Pull request conversations are unavailable.") }
             result += page.nodes
             if !page.pageInfo.hasNextPage { break }
-            guard let next = page.pageInfo.endCursor, next != cursor else { throw GitHubFailure(message: "GitHub returned an invalid conversation cursor.") }
+            guard let next = page.pageInfo.endCursor, cursors.insert(next).inserted, cursors.count < 100 else { throw GitHubFailure(message: "GitHub returned an invalid conversation cursor.") }
             cursor = next
             if result.count >= 10000 { throw GitHubFailure(message: "Too many conversations to load completely.") }
         }
@@ -185,9 +186,9 @@ struct ThreadReplyComposer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Reply to conversation").font(.title2.bold())
-            Text(thread.location).font(.caption).foregroundStyle(AppTheme.secondary)
+            Text(thread.location).font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             TextEditor(text: $text).frame(width: 540, height: 180).border(.separator).disabled(store.posting)
-            Text("Post reply publishes immediately to GitHub. Unsent text stays on this Mac.").font(.caption).foregroundStyle(AppTheme.secondary)
+            Text("Post reply publishes immediately to GitHub. Unsent text stays on this Mac.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             if !failure.isEmpty { Text(failure).foregroundStyle(.red).frame(width: 540, alignment: .leading) }
             HStack {
                 Button("Cancel") { dismiss() }.disabled(store.posting)
@@ -265,18 +266,18 @@ struct ReviewThreadCard: View {
                     Button { moveComment(1) } label: { Image(systemName: "chevron.down") }
                         .disabled(neighbor(1) == nil).help("Next comment").accessibilityLabel("Next comment")
                 }
-            }.font(.caption)
+            }.font(AppTheme.metadataFont)
                             HStack {
                                 Label(thread.isResolved ? "Resolved" : "Open", systemImage: thread.isResolved ? "checkmark.circle" : "bubble.left").foregroundStyle(thread.isResolved ? .green : .primary)
                                 if thread.isOutdated { Text("Outdated").foregroundStyle(.orange) }
                                 Spacer()
-                            }.font(.caption)
+                            }.font(AppTheme.metadataFont)
             if expanded {
                             if let openFile {
                                 Button(thread.location) { openFile() }.buttonStyle(.link).disabled(!pr.files.contains { $0.id == thread.path })
-                            } else { Text(thread.location).font(.caption).foregroundStyle(AppTheme.secondary) }
+                            } else { Text(thread.location).font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary) }
                             if thread.isOutdated {
-                                Text("Historical comment · original code shown below").font(.caption).foregroundStyle(AppTheme.secondary)
+                                Text("Historical comment · original code shown below").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
                             }
                             if showContext, let context = thread.comments.nodes.first?.diffHunk, !context.isEmpty {
                                 ScrollView(.horizontal) { Text(context.split(separator: "\n", omittingEmptySubsequences: false).suffix(8).joined(separator: "\n")).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }.padding(10).background(.quaternary.opacity(0.4))
@@ -295,7 +296,7 @@ struct ReviewThreadCard: View {
                                             }.buttonStyle(AppButtonStyle())
                                         }
                                         if let url = URL(string: comment.url), url.scheme == "https", url.host == "github.com" { Link("GitHub", destination: url) }
-                                    }.font(.caption)
+                                    }.font(AppTheme.metadataFont)
                                     MarkdownComment(comment.body).frame(maxWidth: .infinity, alignment: .leading)
                                 }.padding(.vertical, 6)
                                 Divider()
@@ -400,7 +401,7 @@ struct InlineDraftGroup: View {
                     Spacer()
                     Text(comment.posted ? (store.demo ? "Simulated" : "Posted") : (comment.commit == pr.head ? "Draft" : "Outdated draft")).foregroundStyle(AppTheme.secondary)
                     if !comment.posted { Button("Delete", role: .destructive) { store.comments.removeAll { $0.id == comment.id } } }
-                }.font(.caption)
+                }.font(AppTheme.metadataFont)
                 MarkdownComment(comment.body)
             }.padding(12).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppTheme.divider, lineWidth: 0.75)).padding(12)

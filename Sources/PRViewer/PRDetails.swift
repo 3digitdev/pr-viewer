@@ -55,13 +55,11 @@ struct CICheck: Identifiable, Sendable {
 }
 extension GitHubClient {
     func checkRuns(repository: String, head: String) async throws -> [CICheck] {
-        var runs: [APICheckRun] = []
-        for page in 1...100 {
+        let runs: [APICheckRun] = try await pages { page in
             let result: APICheckPage = try await request("/repos/\(repository)/commits/\(head)/check-runs?filter=latest&per_page=100&page=\(page)")
-            runs += result.check_runs
-            if runs.count >= result.total_count || result.check_runs.isEmpty { return runs.map(CICheck.run) }
+            return GitHubPage(items: result.check_runs, total: result.total_count)
         }
-        throw GitHubFailure(message: "Too many CI checks to display. Open the PR checks on GitHub.")
+        return runs.map(CICheck.run)
     }
 }
 struct PRDescriptionView: View {
@@ -91,7 +89,7 @@ struct PRCIView: View {
             HStack(spacing: 12) {
                 Text("CI status").font(AppTheme.font(17, weight: .semibold))
                 Text("\(checks.filter(\.passed).count) passed · \(checks.filter(\.failed).count) failed · \(checks.filter(\.pending).count) pending")
-                    .font(.caption).foregroundStyle(AppTheme.secondary)
+                    .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
                 Spacer()
                 if loading { ProgressView().controlSize(.small) }
                 Button("Refresh") { Task { await load(force: true) } }.disabled(loading)
@@ -101,9 +99,9 @@ struct PRCIView: View {
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if !warning.isEmpty { Text(warning).foregroundStyle(.orange).font(.caption) }
+                    if !warning.isEmpty { Text(warning).foregroundStyle(.orange).font(AppTheme.metadataFont) }
                     ForEach(checks) { check in
-                        CICheckRow(check: check)
+                        CICheckRow(check: check, store: store, pr: pr)
                     }
                 }.padding(16)
             }.overlay {
@@ -123,6 +121,7 @@ struct PRCIView: View {
             }
     }
     private func load(force: Bool = false) async {
+        if force { store.jobLogs.clear() }
         guard pr.number > 0, pr.head != "demo" else { return }
         let token = UUID(); requestID = token
         if let cached = store.ciCache[store.ciKey(pr)] { checks = cached.checks; warning = cached.warning }
@@ -137,31 +136,37 @@ struct PRCIView: View {
 
 private struct CICheckRow: View {
     let check: CICheck
+    @Bindable var store: ReviewStore
+    let pr: PullRequest
+    private var jobID: Int? { CIJobLogs.jobID(check.url, repository: pr.repository) }
     @State private var expanded = false
-    private var hasDetails: Bool { !check.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !check.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var hasDetails: Bool { jobID != nil || !check.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !check.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 if hasDetails {
-                    Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.caption) }
+                    Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(AppTheme.metadataFont) }
                         .buttonStyle(.plain).help(expanded ? "Collapse details" : "Expand details")
                 }
                 Image(systemName: check.icon).foregroundStyle(check.color)
                 Text(check.name).fontWeight(.medium)
                 Spacer()
-                Text(check.label).font(.caption).foregroundStyle(check.color)
+                Text(check.label).font(AppTheme.metadataFont).foregroundStyle(check.color)
                 if let address = check.url, let url = URL(string: address), ["https", "http"].contains(url.scheme ?? "") {
                     Link("Open ↗", destination: url).buttonStyle(AppButtonStyle())
                         .help(check.provider == "GitHub Actions" ? "Open in GitHub Actions" : "Open check details")
                 }
-            }
+            }.padding(.horizontal, 12).padding(.vertical, 6)
+                .contentShape(Rectangle())
+                .onTapGesture { if hasDetails { expanded.toggle() } }
             if hasDetails && expanded {
                 VStack(alignment: .leading, spacing: 10) {
+                    if let jobID { CIJobLogDetails(jobID: jobID, store: store, pr: pr) }
                     if !check.summary.isEmpty { MarkdownComment(check.summary) }
                     if !check.details.isEmpty { MarkdownComment(check.details) }
-                }.padding(.top, 10)
+                }.padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 10)
             }
-        }.padding(.horizontal, 12).padding(.vertical, 6)
+        }
             .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppTheme.divider, lineWidth: 0.75))
     }

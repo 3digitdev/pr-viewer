@@ -24,6 +24,8 @@ enum AppTheme {
     static let removed = color(0xb42332, 0xff9b9f)
     static let success = color(0x00814a, 0x4dcb85)
     static let primary = color(0x009053, 0x00814a)
+    static var metadataFont: Font { font(12) }
+    static var smallMetadataFont: Font { font(11) }
     static func font(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         // Use the brand face if installed, with a native fallback.
         let name = weight == .semibold ? "TTHovesPro-DemiBold" : weight == .medium ? "TTHovesPro-Medium" : "TTHovesPro-Regular"
@@ -83,9 +85,9 @@ struct AppSegments<Value: Hashable>: View {
                         .frame(maxWidth: .infinity).padding(.horizontal, 9).padding(.vertical, 5)
                         .background(selection == option.1 ? AppTheme.segmentActive : AppTheme.segmentIdle, in: Capsule())
                         .overlay(Capsule().strokeBorder(selection == option.1 ? AppTheme.segmentOutline : Color.clear, lineWidth: 1))
-                }.buttonStyle(.plain).accessibilityAddTraits(selection == option.1 ? .isSelected : [])
+                }.buttonStyle(.plain).accessibilityLabel(option.0).accessibilityAddTraits(selection == option.1 ? .isSelected : [])
             }
-        }.padding(4).background(AppTheme.subtle, in: Capsule()).accessibilityLabel(title)
+        }.padding(4).background(AppTheme.subtle, in: Capsule()).accessibilityElement(children: .contain).accessibilityLabel(title)
     }
 }
 struct AppSelect<Value: Hashable>: View {

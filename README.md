@@ -10,7 +10,7 @@ A native macOS app for reviewing GitHub.com pull requests, built with SwiftUI an
 
 Requires **Apple Silicon and macOS 14+**.
 
-1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.17.2/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
+1. [Download the pre-built app](https://github.com/3digitdev/pr-viewer/releases/download/v0.20.0/PR.Viewer.zip), unzip it, and move **PR Viewer.app** to **Applications**.
 2. Install and authenticate GitHub CLI (skip if already set up):
 
    ```sh
@@ -23,7 +23,7 @@ Requires **Apple Silicon and macOS 14+**.
 Or install the pre-built app from Terminal (quit any running copy first):
 
 ```sh
-gh release download v0.17.2 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
+gh release download v0.20.0 -R 3digitdev/pr-viewer -p 'PR.Viewer.zip' -O - | ditto -xk - /Applications
 ```
 
 No build tools needed. This preview is ad-hoc signed, **not notarized**; if macOS blocks opening, see [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). A [DMG](https://github.com/3digitdev/pr-viewer/releases) is also available.
@@ -39,6 +39,7 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 
 ## Features
 
+- Switch between **PR Review** and **My PRs** from the left navigation rail. My PRs manages your open PRs without leaving the view: CI pipelines/jobs and failure details, reruns, conversations and diff context, publish/draft, merge/auto-merge, labels, target branches, and stack creation/navigation. Merge the default branch into a PR without rebasing and see its behind count.
 - Fast PR search with **⌘K**, author/reviewer/team filters, and saved filter sets.
 - Syntax-highlighted unified or split diffs, a file tree, and reviewed-file tracking. Collapse the PR sidebar and file tree independently to give the diff more space.
 - Inline conversations, replies, and resolving threads.
@@ -48,6 +49,8 @@ No Terminal commands, separate downloads, or manifest editing. Your default brow
 - Light and dark themes, plus optional Firefox and Chrome extensions.
 
 ![Review editor](docs/images/review-editor.png)
+
+My PRs management needs the corresponding GitHub permissions: **Pull requests: write**, **Actions: write** for reruns, **Contents: write** for merges, and **Issues: write** for labels. GitHub branch protection and organization policies still apply. Merging the default branch into a PR currently supports same-repository branches; fork PRs can still be reviewed. Native stack creation uses compatible, unambiguous branch chains, ordered bottom to top.
 
 Works with GitHub.com personal and organization repositories through your own GitHub CLI access. GitHub Enterprise is not supported. Drafts and reviewed-file progress last for the current app session and clear on approval, confirmed merge, or shutdown. Saved filters persist.
 
@@ -88,13 +91,16 @@ The script compiles a release executable, copies the icon and SwiftPM resource b
 
 The bundle identifier remains `local.reviewdesk.prototype` so the existing app's preferences and draft storage continue to be used. The Swift package/executable target is named `PRViewer`; the displayed app name is **PR Viewer**. `Packaging/Info.plist` defines the app metadata, and `Design/PRViewer.icns` is the current silver/green icon.
 
-For development, open `Package.swift` in Xcode and run the `PRViewer` executable, or use:
+For day-to-day development, quit any running preview, then use the incremental debug build:
 
 ```sh
-swift run PRViewer
+./dev-app.sh
+open '.build/PR Viewer Preview.app'
 ```
 
-Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-hoc signing is intended for local use; distribution to other Macs requires your own signing/notarization process.
+The preview has separate preferences, Keychain storage, repository-link scope, and diagnostics. It does not register browser links or enable browser setup/automatic updates. Your installed app stays untouched. The first debug build warms the compiler cache; subsequent builds reuse unchanged files and framework resources. Restart the preview to see rebuilt code.
+
+For small UI edits, build the preview and check the affected UI. Run the full verification suite for behavior/API/persistence changes and before publishing. `./release.sh` runs verification automatically before building the optimized distribution; it does not publish anything. Xcode or `swift run PRViewer` also work, but use the packaged preview to check bundled resources and icons.
 
 ### Verify and benchmark
 
@@ -102,7 +108,9 @@ Use the packaged app when checking Finder/Dock icons and bundled resources. Ad-h
 ./verify.sh
 ```
 
-This compiles the app sources in verification mode and runs the custom assertion harness (currently 72 checks), covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+This runs the custom assertion harness (currently 90 checks), recompiling verification sources only when their content or the Swift toolchain changes, covering API decoding/mutations, diff mapping, cache/filter behavior, persistence, and navigation. It does not post real reviews.
+
+For all Swift, Firefox/Chrome, and script checks, run `./regression.sh` (also requires Node.js on PATH; `PR_VIEWER_NODE` can select another executable). The architecture and audit notes are in [Architecture.md](Architecture.md).
 
 For the rendering benchmark, provide your own GitHub Contents API response JSON; no employer source fixture is checked into this repository:
 

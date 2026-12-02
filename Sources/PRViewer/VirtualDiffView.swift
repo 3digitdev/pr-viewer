@@ -47,7 +47,7 @@ struct VirtualDiffView: NSViewRepresentable {
         var identity = "", lastRevision = "", lastUnified = false, lastWidth: CGFloat = 0
         enum RenderRow { case code(DiffLine), annotation(Int), outside }
         func update(_ value: VirtualDiffView) {
-            let themedIdentity = value.file.id + value.fileRevision + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision)
+            let themedIdentity = value.file.id + value.fileRevision + value.file.syntaxRevision.uuidString + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision)
             let changed = identity != themedIdentity
             let modeChanged = lastUnified != value.unified
             parent = value
@@ -86,7 +86,9 @@ struct VirtualDiffView: NSViewRepresentable {
                 if changed { container?.table.scrollRowToVisible(0) }
             } else {
                 // Only live annotation hosts need updating when reply/resolve state changes.
-                for row in rows.indices {
+                let visible = container?.table.rows(in: container?.table.visibleRect ?? .zero) ?? NSRange(location: 0, length: 0)
+                let start = visible.location == NSNotFound ? 0 : visible.location
+                for row in start..<min(rows.count, start + visible.length) {
                     guard case .code = rows[row] else {
                         if let host = container?.table.view(atColumn: 0, row: row, makeIfNecessary: false) as? NativeAnnotationCell {
                             host.host.rootView = annotationView(at: row)

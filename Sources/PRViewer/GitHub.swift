@@ -6,7 +6,7 @@ struct GitHubFailure: LocalizedError {
     var errorDescription: String? { message }
 }
 enum TokenVault {
-    static let service = "local.reviewdesk.github"
+    static let service = Bundle.main.bundleIdentifier == "local.prviewer.preview" ? "local.prviewer.preview.github" : "local.reviewdesk.github"
     static var query: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "github.com"] }
     static func read() throws -> String? {
         var q = query; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -44,6 +44,7 @@ struct SearchResult: Decodable, Sendable {
     let total_count: Int
     let incomplete_results: Bool
 }
+private struct APIRejection: Decodable { let message: String }
 struct APIAck: Decodable, Sendable { let id: Int }
 struct GitHubClient: Sendable {
     let token: String
@@ -61,7 +62,7 @@ struct GitHubClient: Sendable {
             var args = ["api", "--hostname", "github.com", "--method", method, "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2026-03-10", path]
             if body != nil { args += ["--input", "-"] }
             let data = try await Commands.run(try Commands.ghPath(), args, directory: directory, input: body)
-            return try JSONDecoder().decode(T.self, from: data)
+            return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
         }
         var request = URLRequest(url: url)
         request.httpMethod = method; request.httpBody = body; request.timeoutInterval = 30
@@ -78,12 +79,15 @@ struct GitHubClient: Sendable {
             case 401: explanation = "Token expired or invalid. Replace it in Account."
             case 403: explanation = "Access denied or rate limited. Check token permissions and organization approval/SSO."
             case 404: explanation = "Not found, or this token cannot access the repository."
-            case 422: explanation = "GitHub rejected the review. Check comment lines, review text, and whether you are reviewing your own PR."
+            case 409: explanation = "GitHub found a conflict. Refresh the PR; conflicting branches must be resolved before merging."
+            case 422: explanation = "GitHub rejected the change. Check the PR state, branch, and repository requirements."
             default: explanation = "GitHub request failed."
             }
-            throw GitHubFailure(message: "\(explanation) (HTTP \(http.statusCode))")
+            let detail = (try? JSONDecoder().decode(APIRejection.self, from: data))?.message
+            let safeDetail = detail.map { token.isEmpty ? String($0.prefix(500)) : String($0.prefix(500)).replacingOccurrences(of: token, with: "[redacted]") }
+            throw GitHubFailure(message: "\(explanation) (HTTP \(http.statusCode))" + (safeDetail.map { " " + $0 } ?? ""))
         }
-        return try JSONDecoder().decode(T.self, from: data)
+        return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
     }
     func all<T: Decodable & Sendable>(_ path: String) async throws -> [T] {
         var result: [T] = []
@@ -141,11 +145,12 @@ struct APIComparison: Decodable, Sendable {
 struct APIFileContent: Decodable, Sendable { let content: String?; let encoding: String? }
 extension GitHubClient {
     func source(repository: String, commit: String?, path: String, local: LocalRepository?) async -> String? {
-        guard let commit else { return nil }
+        guard let commit, !Task.isCancelled else { return nil }
         if let local, let data = try? await Commands.run("/usr/bin/git", ["show", "\(commit):\(path)"], directory: local.path), data.count <= 2_000_000,
            let source = String(data: data, encoding: .utf8), !source.contains("\0") {
             return source
         }
+        guard !Task.isCancelled else { return nil }
         var allowed = CharacterSet.urlPathAllowed; allowed.remove(charactersIn: "?#%")
         guard let encoded = path.addingPercentEncoding(withAllowedCharacters: allowed),
               let result: APIFileContent = try? await request("/repos/\(repository)/contents/\(encoded)?ref=\(commit)"), result.encoding == "base64",
@@ -155,3 +160,21 @@ extension GitHubClient {
     }
 }
 
+
+struct GitHubPage<Element: Sendable>: Sendable {
+    let items: [Element]
+    let total: Int
+}
+extension GitHubClient {
+    func pages<Element: Sendable>(_ fetch: @Sendable (Int) async throws -> GitHubPage<Element>) async throws -> [Element] {
+        var result: [Element] = []
+        for page in 1...100 {
+            try Task.checkCancellation()
+            let next = try await fetch(page)
+            result += next.items
+            if result.count >= next.total { return result }
+            guard !next.items.isEmpty else { throw GitHubFailure(message: "GitHub returned an incomplete page. Refresh to retry.") }
+        }
+        throw GitHubFailure(message: "GitHub’s pagination limit was reached. Open GitHub to see the complete result.")
+    }
+}

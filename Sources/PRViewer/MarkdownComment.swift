@@ -119,7 +119,7 @@ struct MarkdownComment: View {
         VStack(alignment: .leading, spacing: 10) {
             if raw { Text(source).font(.system(.callout, design: .monospaced)).textSelection(.enabled) }
             else { CommentBlocksView(blocks: blocks, codeLanguage: codeLanguage) }
-            Button(raw ? "Show formatted comment" : "Show Markdown source") { raw.toggle() }.buttonStyle(.link).font(.caption)
+            Button(raw ? "Show formatted comment" : "Show Markdown source") { raw.toggle() }.buttonStyle(.link).font(AppTheme.metadataFont)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -155,7 +155,7 @@ struct CommentBlockView: View {
                     Text(language.isEmpty ? "Code" : language).foregroundStyle(AppTheme.secondary)
                     Spacer()
                     Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
-                }.font(.caption)
+                }.font(AppTheme.metadataFont)
                 ScrollView(.horizontal) { Text(CodeGem.code(text, language: language.isEmpty || language == "suggestion" ? codeLanguage : language)).font(.system(.callout, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: true, vertical: false) }
             }.padding(12).background(CodeGem.background, in: RoundedRectangle(cornerRadius: 6))
             }

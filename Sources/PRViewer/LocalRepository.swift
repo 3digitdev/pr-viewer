@@ -1,8 +1,33 @@
 import Foundation
 
-struct CommandOutput: Sendable { let data: Data; let status: Int32 }
+// Cancellation must reach the subprocess; cancelling only its Swift task left gh/git running.
+private final class CommandExecution: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+    func start(_ value: Process) throws {
+        try lock.withLock {
+            guard !cancelled else { throw CancellationError() }
+            try value.run(); process = value
+        }
+    }
+    func stop(cancel: Bool) {
+        lock.withLock {
+            if cancel { cancelled = true }
+            if let process, process.isRunning { process.terminate() }
+        }
+    }
+    func finish() throws {
+        try lock.withLock {
+            process = nil
+            if cancelled { throw CancellationError() }
+        }
+    }
+}
 enum Commands {
     static func run(_ executable: String, _ arguments: [String], directory: String? = nil, input: Data? = nil) async throws -> Data {
+        let execution = CommandExecution()
+        return try await withTaskCancellationHandler {
         try await Task.detached {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -25,16 +50,18 @@ enum Commands {
                 try input.write(to: stdin); reader = try FileHandle(forReadingFrom: stdin); process.standardInput = reader
             } else { process.standardInput = FileHandle.nullDevice }
             defer { try? reader?.close() }
-            try process.run()
-            let timeout = DispatchWorkItem { if process.isRunning { process.terminate() } }
+            try execution.start(process)
+            let timeout = DispatchWorkItem { execution.stop(cancel: false) }
             DispatchQueue.global().asyncAfter(deadline: .now() + 60, execute: timeout)
             process.waitUntilExit(); timeout.cancel()
+            try execution.finish()
             guard process.terminationStatus == 0 else {
                 let detail = String(data: (try? Data(contentsOf: error)) ?? Data(), encoding: .utf8) ?? ""
                 throw GitHubFailure(message: detail.isEmpty ? "Command failed or timed out. Check GitHub CLI access in Terminal." : String(detail.prefix(1500)))
             }
             return try Data(contentsOf: output)
         }.value
+        } onCancel: { execution.stop(cancel: true) }
     }
     static func ghPath(searchPath: String? = nil) throws -> String {
         let directories = (searchPath ?? ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)

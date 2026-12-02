@@ -21,7 +21,7 @@ enum PRLink {
 
 // Shared repository scope for the app, router and Firefox native host.
 enum PRLinkScope {
-    static var preferences: UserDefaults { UserDefaults(suiteName: "local.reviewdesk.linkrouter")! }
+    static var preferences: UserDefaults { UserDefaults(suiteName: Bundle.main.bundleIdentifier == "local.prviewer.preview" ? "local.prviewer.preview.linkrouter" : "local.reviewdesk.linkrouter")! }
     static var repositories: [String] { preferences.stringArray(forKey: "repositories") ?? [] }
     static func remember(_ repository: String) {
         guard let url = URL(string: "https://github.com/" + repository + "/pull/1"),

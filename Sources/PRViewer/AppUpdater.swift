@@ -39,7 +39,7 @@ import Combine
     override init() {
         super.init()
         // Command-line/Xcode runs aren't installable app bundles.
-        guard Bundle.main.bundleURL.pathExtension == "app" else { return }
+        guard Bundle.main.bundleURL.pathExtension == "app", Bundle.main.bundleIdentifier != "local.prviewer.preview" else { return }
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
         // App policy: check at every launch, then let Sparkle manage the four-hour
         // schedule, overlapping checks, and sleep/wake behavior. Installation stays manual.

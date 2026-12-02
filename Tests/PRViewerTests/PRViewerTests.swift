@@ -31,6 +31,20 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 
 @main enum Verification {
     static func main() async throws {
+        try await ciLogsPreserveOutputGroupingAndCacheLifetime()
+        viewHistoryPreservesBackForwardAndBranches()
+        await repositoryRefreshCoordinatesCadenceAndScopes()
+        try await repositoryBranchCacheRetainsAndRefreshes()
+        try await latestDirectoryRefreshWins()
+        connectionResetEvictsEveryDetailDomain()
+        try await managementRejectsOldCommitAndAttemptResponses()
+        try await managementRequiresConfirmedChangesAndExclusiveSubmission()
+        await myPRDirectorySurvivesViewRecreation()
+        syntaxRevisionPreservesSemanticsAndInvalidatesCopies()
+        largeFileTreeRetainsOrderingAndCollapse()
+        nativeRendererInvalidatesReplacedSource()
+        try await commandsCancelTheirSubprocesses()
+        try await boundedPagesNeverReportPartialSuccess()
         try await sessionRetentionClearsDetailsAndLocalWork()
         patchTracksBothSidesAndHunkOffsets()
         emptyAndHeaderlessPatchesAreNotCommentable()
@@ -79,6 +93,10 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         try ciModelsAndDescriptionDecode()
         try metricsPreserveCountsAndDayOnlyAges()
         try await metricsPaginationAndBatchDecoding()
+        try await myPRsScopeAndPagination()
+        try await managementMutationsRespectHeadAndBranches()
+        try await managementCICachesAndReruns()
+        await managementFailureRestoresInteraction()
         stackDescriptionsRequireExplicitMembership()
         graphiteCommentsRequireExplicitMembership()
         branchStacksRequireUnambiguousBranchRelationships()
@@ -111,7 +129,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 72 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 90 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -287,7 +305,17 @@ func graphResponse(_ request: URLRequest) -> Data {
     let comment: [String: Any] = ["id": "comment", "author": NSNull(), "body": "A reply", "createdAt": "2026-11-24T12:00:00Z", "url": "https://github.com/owner/repo/pull/1#discussion", "diffHunk": "@@ -1 +1 @@\n-old\n+new"]
     func page(_ nodes: [[String: Any]], next: Bool) -> [String: Any] { ["nodes": nodes, "pageInfo": ["hasNextPage": next, "endCursor": next ? "cursor" as Any : NSNull()]] }
     let data: [String: Any]
-    if query.contains("additions deletions createdAt") && variables["owner"] as? String == "metrics" {
+    if query.contains("search(query:$query,type:ISSUE") {
+        precondition(variables["query"] as? String == "repo:owner/repo is:pr is:open author:reviewer sort:updated-desc")
+        let next = variables["after"] as? String == "cursor"
+        let member: [String: Any] = [
+            "number": next ? 12 : 11, "title": next ? "Draft PR" : "Ready PR", "state": "OPEN", "isDraft": next,
+            "reviewDecision": next ? "REVIEW_REQUIRED" : "APPROVED", "headRefOid": "head",
+            "comments": ["totalCount": 2], "reviewThreads": ["totalCount": 1, "nodes": [["isResolved": false]]],
+            "commits": ["nodes": [["commit": ["statusCheckRollup": ["state": next ? "FAILURE" : "SUCCESS"]]]]]
+        ]
+        data = ["search": page([member], next: !next)]
+    } else if query.contains("additions deletions createdAt") && variables["owner"] as? String == "metrics" {
         func record(_ number: Int) -> [String: Any] {
             ["number": number, "title": "PR \(number)", "author": ["login": "alice"], "additions": number * 100, "deletions": number * 10, "createdAt": "2026-11-01T12:00:00Z", "closedAt": NSNull()]
         }
@@ -1358,4 +1386,157 @@ func branchStacksRequireUnambiguousBranchRelationships() {
     precondition(StackDetection.branchNumbers(decode([data[0]]), including: 401, defaultBranch: "main").isEmpty)
     data.append(BranchFixture(number: 404, head: .init(ref: "unrelated", repo: .init(full_name: "owner/repo")), base: data[1].base))
     for number in 401...403 { precondition(StackDetection.branchNumbers(decode(data), including: number, defaultBranch: "main").isEmpty) }
+}
+
+@MainActor func myPRsScopeAndPagination() async throws {
+    let api = stubClient(); defer { api.session.invalidateAndCancel(); StubGitHub.offline = false }
+    let items = try await api.authoredPullRequests(repository: "owner/repo", login: "reviewer")
+    precondition(items.map(\.number) == [11, 12])
+    precondition(items[0].ci == "SUCCESS" && items[0].reviewLabel == "Approved")
+    precondition(items[1].isDraft && items[1].ci == "FAILURE")
+    precondition(items[0].reviewThreads.totalCount == 1 && items[0].comments.totalCount == 2)
+    StubGitHub.offline = true
+    do {
+        _ = try await api.authoredPullRequests(repository: "owner/repo", login: "reviewer")
+        preconditionFailure("Network errors must be surfaced to My PRs")
+    } catch { precondition(!error.localizedDescription.contains("fake-test-token")) }
+}
+
+final class ManagementStub: URLProtocol {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var calls: [String] = []
+    nonisolated(unsafe) private static var useFork = false
+    nonisolated(unsafe) private static var rejectMerge = false
+    static func reset(fork: Bool = false, rejection: Bool = false) { lock.withLock { calls = []; useFork = fork; rejectMerge = rejection } }
+    static var requests: [String] { lock.withLock { calls } }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let path = request.url!.path, method = request.httpMethod ?? "GET"
+        Self.lock.withLock { Self.calls.append(method + " " + path) }
+        var data = request.httpBody
+        if data == nil, let stream = request.httpBodyStream {
+            stream.open(); defer { stream.close() }; var value = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable { let count = stream.read(&buffer, maxLength: buffer.count); if count <= 0 { break }; value.append(contentsOf: buffer.prefix(count)) }
+            data = value
+        }
+        let body = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        var payload: Any = [:], code = 200
+        let fork = Self.lock.withLock { Self.useFork }
+        switch (method, path) {
+        case ("GET", "/repos/owner/repo/pulls/10"):
+            payload = ["number": 10, "node_id": "PR_test", "state": "open", "draft": false, "merged": false,
+                       "mergeable": true, "mergeable_state": "clean", "labels": [["name": "bug", "color": "ff0000"]],
+                       "head": ["ref": "topic/feature", "sha": "fresh-head", "repo": ["full_name": fork ? "fork/repo" : "owner/repo"]],
+                       "base": ["ref": "main", "sha": "old-default", "repo": ["full_name": "owner/repo"]]]
+        case ("GET", "/repos/owner/repo"):
+            payload = ["default_branch": "main", "allow_merge_commit": true, "allow_squash_merge": true, "allow_rebase_merge": false, "allow_auto_merge": true, "permissions": ["push": true]]
+        case ("GET", "/repos/owner/repo/labels"): payload = [["name": "bug", "color": "ff0000"]]
+        case ("GET", "/repos/owner/repo/branches"):
+            payload = [["name": "topic/parent"], ["name": "topic/feature"]]
+        case ("GET", "/repos/owner/repo/branches/main"): payload = ["commit": ["sha": "latest-default"]]
+        case ("GET", "/repos/owner/repo/compare/main...fresh-head"): payload = ["behind_by": 7]
+        case ("POST", "/repos/owner/repo/merges"):
+            precondition(body["base"] as? String == "topic/feature" && body["head"] as? String == "latest-default")
+            precondition(!body.keys.contains("rebase")); code = Self.lock.withLock { Self.rejectMerge } ? 409 : 204
+        case ("PUT", "/repos/owner/repo/pulls/10/merge"):
+            precondition(body["sha"] as? String == "fresh-head" && body["merge_method"] as? String == "squash")
+            payload = ["merged": !Self.lock.withLock { Self.rejectMerge }, "message": "Merge requirements not met"]
+        case ("PATCH", "/repos/owner/repo/pulls/10"):
+            precondition(body["base"] as? String == "topic/parent"); payload = [:]
+        case ("POST", "/repos/owner/repo/issues/10/labels"):
+            precondition(body["labels"] as? [String] == ["needs review/QA"]); payload = [["name": "needs review/QA", "color": "aaaaaa"]]
+        case ("DELETE", _):
+            precondition(request.url!.absoluteString.contains("needs%20review%2FQA")); code = 204
+        case ("POST", "/repos/owner/repo/stacks"):
+            precondition(body["pull_requests"] as? [Int] == [10, 11]); payload = ["number": 1, "open": true, "pull_requests": [["number": 10], ["number": 11]]]
+        case ("POST", "/graphql"):
+            let query = body["query"] as! String, variables = body["variables"] as! [String: Any]
+            precondition(variables["id"] as? String == "PR_test")
+            if query.contains("enablePullRequestAutoMerge") { precondition(variables["sha"] as? String == "fresh-head" && variables["method"] as? String == "SQUASH") }
+            else { precondition(query.contains("convertPullRequestToDraft") || query.contains("markPullRequestReadyForReview") || query.contains("disablePullRequestAutoMerge")) }
+            var updated: [String: Any] = ["id": "PR_test", "isDraft": query.contains("convertPullRequestToDraft")]
+            if query.contains("enablePullRequestAutoMerge") { updated["autoMergeRequest"] = ["enabledAt": "2026-12-01T00:00:00Z"] }
+            payload = ["data": ["change": ["pullRequest": updated]]]
+        case ("GET", "/repos/owner/repo/actions/runs"):
+            precondition(request.url!.query!.contains("head_sha=head"))
+            payload = ["total_count": 1, "workflow_runs": [["id": 12, "name": "Tests", "status": "completed", "conclusion": "failure", "html_url": "https://github.com/owner/repo/actions/runs/12", "run_number": 20, "head_sha": "head"]]]
+        case ("GET", "/repos/owner/repo/actions/runs/12/jobs"):
+            payload = ["total_count": 1, "jobs": [["id": 13, "name": "Unit", "status": "completed", "conclusion": "failure", "check_run_url": "https://api.github.com/repos/owner/repo/check-runs/14", "steps": [["number": 1, "name": "Run tests", "status": "completed", "conclusion": "failure"]]]]]
+        case ("HEAD", "/repos/owner/repo/actions/jobs/13/logs"): code = 410
+        case ("GET", "/repos/owner/repo/check-runs/14/annotations"):
+            payload = [["path": "test/example.exs", "start_line": 4, "annotation_level": "failure", "message": "Expected true"]]
+        case ("POST", _):
+            precondition(["/repos/owner/repo/actions/runs/12/rerun", "/repos/owner/repo/actions/runs/12/rerun-failed-jobs", "/repos/owner/repo/actions/jobs/13/rerun"].contains(path)); code = 201
+        default: preconditionFailure("Unexpected management request: \(method) \(path)")
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        let bytes = (code == 204 || (code == 201 && path.contains("/actions/"))) ? Data() : try! JSONSerialization.data(withJSONObject: payload)
+        client?.urlProtocol(self, didLoad: bytes); client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+func managementClient() -> GitHubClient {
+    let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [ManagementStub.self]
+    return GitHubClient(token: "fake-test-token", session: URLSession(configuration: config))
+}
+@MainActor func managementMutationsRespectHeadAndBranches() async throws {
+    ManagementStub.reset(); let api = managementClient(); defer { api.session.invalidateAndCancel() }
+    let pull: ManagedPull = try await api.request("/repos/owner/repo/pulls/10")
+    try await api.setDraft(true, pull: pull); try await api.setDraft(false, pull: pull)
+    try await api.setAutoMerge(true, pull: pull, method: "squash"); try await api.setAutoMerge(false, pull: pull, method: "squash")
+    try await api.mergeManagedPull(repository: "owner/repo", pull: pull, method: "squash")
+    try await api.mergeDefaultIntoPull(repository: "owner/repo", number: 10)
+    try await api.retargetManagedPull(repository: "owner/repo", number: 10, branch: "topic/parent")
+    try await api.setManagedLabel(repository: "owner/repo", number: 10, label: "needs review/QA", selected: true)
+    try await api.setManagedLabel(repository: "owner/repo", number: 10, label: "needs review/QA", selected: false)
+    try await api.createManagedStack(repository: "owner/repo", numbers: [10, 11])
+    precondition(ManagementStub.requests.contains("POST /repos/owner/repo/merges"))
+    ManagementStub.reset(fork: true)
+    do { try await api.mergeDefaultIntoPull(repository: "owner/repo", number: 10); preconditionFailure("Fork merge must fail") } catch { precondition(error.localizedDescription.contains("fork")) }
+    precondition(!ManagementStub.requests.contains { $0.hasPrefix("POST") })
+    ManagementStub.reset(rejection: true)
+    do { try await api.mergeManagedPull(repository: "owner/repo", pull: pull, method: "squash"); preconditionFailure("Rejected merge must fail") } catch { precondition(error.localizedDescription == "Merge requirements not met") }
+    do { try await api.mergeDefaultIntoPull(repository: "owner/repo", number: 10); preconditionFailure("Conflicting merge must abort") } catch { precondition(error.localizedDescription.contains("Merge aborted") && error.localizedDescription.contains("Git tool")) }
+    do { try await api.createManagedStack(repository: "owner/repo", numbers: [10, 10]); preconditionFailure("Repeated PRs must fail") } catch {}
+}
+@MainActor func managementCICachesAndReruns() async throws {
+    ManagementStub.reset(); let api = managementClient(); defer { api.session.invalidateAndCancel() }
+    let pr = PullRequest(number: 10, repository: "owner/repo", title: "Test", author: "author", requested: false, files: [], head: "head")
+    let model = PRManagement(); model.reset(pr.id)
+    await model.load(pr, client: api)
+    precondition(model.behind == 7 && model.info?.mergeMethods == ["merge", "squash"])
+    await model.loadSettings(pr, client: api); await model.loadSettings(pr, client: api)
+    precondition(model.labels.map(\.name) == ["bug"])
+    precondition(ManagementStub.requests.filter { $0 == "GET /repos/owner/repo/labels" }.count == 1)
+    await model.findBranches("topic", pr: pr, client: api); await model.findBranches("topic", pr: pr, client: api)
+    precondition(model.branches == ["topic/parent"])
+    precondition(ManagementStub.requests.filter { $0 == "GET /repos/owner/repo/branches" }.count == 1)
+    await model.loadCI(pr, client: api); await model.loadCI(pr, client: api)
+    precondition(model.runs.count == 1 && model.runs[0].failed)
+    precondition(ManagementStub.requests.filter { $0 == "GET /repos/owner/repo/actions/runs" }.count == 1)
+    await model.loadJobs(12, pr: pr, client: api); await model.loadJobs(12, pr: pr, client: api)
+    precondition(model.jobs[12]?[0].steps?.first?.conclusion == "failure")
+    await model.loadAnnotations(model.jobs[12]![0], pr: pr, client: api)
+    precondition(model.annotations[13]?[0].message == "Expected true")
+    try await api.rerunManagedCI(repository: pr.repository, run: 12)
+    try await api.rerunManagedCI(repository: pr.repository, run: 12, failedOnly: true)
+    try await api.rerunManagedCI(repository: pr.repository, job: 13)
+    var changed = pr; changed.head = "head-new"
+    await model.loadCI(changed, client: api)
+    precondition(ManagementStub.requests.filter { $0 == "GET /repos/owner/repo/actions/runs" }.count == 2)
+    precondition(model.jobs.isEmpty && model.annotations.isEmpty)
+    model.reset("owner/repo#11")
+    precondition(model.runs.isEmpty && model.jobs.isEmpty && model.annotations.isEmpty && model.pull == nil && model.labels.isEmpty && model.behind == nil)
+}
+@MainActor func managementFailureRestoresInteraction() async {
+    let model = PRManagement(), store = ReviewStore(client: managementClient(), automaticallyPreloadDirectory: false)
+    store.demo = false; store.login = "reviewer"
+    let pr = PullRequest(number: 10, repository: "owner/repo", title: "Test", author: "author", requested: false, files: [], head: "head")
+    model.reset(pr.id)
+    let succeeded = await model.perform("Test mutation", pr: pr, store: store) { throw GitHubFailure(message: "Permission denied") }
+    precondition(!succeeded && model.error == "Permission denied" && !store.posting && model.working.isEmpty)
+    let ignored = await model.perform("Wrong PR", pr: PullRequest(number: 11, repository: "owner/repo", title: "Other", author: "author", requested: false, files: []), store: store) { preconditionFailure("Wrong PR mutation must not run") }
+    precondition(!ignored)
 }

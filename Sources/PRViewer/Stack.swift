@@ -25,6 +25,8 @@ struct StackPR: Decodable, Identifiable, Sendable {
     let number: Int; let title: String; let state: String; let isDraft: Bool
     let reviewDecision: String?; let headRefOid: String
     let comments: Count; let reviewThreads: Threads; let commits: Commits
+    var additions: Int? = nil; var deletions: Int? = nil; var changedFiles: Int? = nil
+    var createdAt: String? = nil; var headRefName: String? = nil; var baseRefName: String? = nil
     var id: Int { number }
     var ci: String { commits.nodes.first?.commit.statusCheckRollup?.state ?? "NONE" }
     var reviewLabel: String {
@@ -37,7 +39,7 @@ struct StackPR: Decodable, Identifiable, Sendable {
     }
     var publication: String { state == "MERGED" ? "Merged" : state == "CLOSED" ? "Closed" : isDraft ? "Draft" : "Published" }
     func pull(repository: String) -> PullRequest {
-        PullRequest(number: number, repository: repository, title: title, author: "", requested: false, files: [], head: headRefOid)
+        PullRequest(number: number, repository: repository, title: title, author: "", requested: false, files: [], head: headRefOid, base: baseRefName ?? "main", additions: additions, deletions: deletions, createdAt: createdAt)
     }
 }
 struct StackSnapshot: Sendable {
@@ -206,7 +208,7 @@ struct StackView: View {
                                 }
                                 if index == members.count - 1 { Text("· Top") }
                             }
-                            .font(.caption).foregroundStyle(AppTheme.secondary)
+                            .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
                             StackMemberCard(store: store, repository: pr.repository, member: member, current: member.number == pr.number, open: open)
                         }
                         .padding(.leading, indent)
@@ -240,8 +242,8 @@ private struct StackMemberCard: View {
             HStack {
                 Text("#\(String(member.number))  " + member.title).fontWeight(.semibold).multilineTextAlignment(.leading)
                 Spacer()
-                if current { Text("Current").font(.caption).foregroundStyle(AppTheme.success) }
-                Text(member.publication).font(.caption).foregroundStyle(AppTheme.secondary)
+                if current { Text("Current").font(AppTheme.metadataFont).foregroundStyle(AppTheme.success) }
+                Text(member.publication).font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             }.allowsHitTesting(false)
             HStack(spacing: 16) {
                 Label(member.ci == "NONE" ? "No CI" : "CI: " + member.ci.replacingOccurrences(of: "_", with: " ").capitalized,
@@ -255,7 +257,7 @@ private struct StackMemberCard: View {
                     Label("\(member.comments.totalCount) comments · \(member.reviewThreads.totalCount) threads", systemImage: "bubble.left.and.bubble.right")
                 }
                 .disabled(member.comments.totalCount == 0 && member.reviewThreads.totalCount == 0)
-            }.font(.caption)
+            }.font(AppTheme.metadataFont)
             if comments { StackComments(store: store, pr: member.pull(repository: repository)) }
         }.padding(12)
             .background {
@@ -341,6 +343,8 @@ extension ReviewStore {
         let scope = accountScope + "|" + repository.lowercased()
         guard force || !stackDirectoryScopes.contains(scope) else { return }
         stackDirectoryScopes.insert(scope)
+        let request = UUID(), connection = connectionID
+        stackDirectoryRequests[scope] = request
         let preference = "stackPositions.v1." + scope
         func publish(_ positions: [Int: StackPosition]) {
             let prefix = scope + "#"
@@ -350,11 +354,12 @@ extension ReviewStore {
         if let data = UserDefaults.standard.data(forKey: preference), let cached = try? JSONDecoder().decode([Int: StackPosition].self, from: data) { publish(cached) }
         do {
             let stacks: [APIStack] = try await client.all("/repos/\(repository)/stacks")
-            guard account.lowercased() == accountScope else { return }
+            guard account.lowercased() == accountScope, connectionID == connection, stackDirectoryRequests[scope] == request, !Task.isCancelled else { return }
             let positions = StackPosition.positions(in: stacks)
             publish(positions)
             if let data = try? JSONEncoder().encode(positions) { UserDefaults.standard.set(data, forKey: preference) }
         } catch {
+            guard connectionID == connection, stackDirectoryRequests[scope] == request else { return }
             stackDirectoryScopes.remove(scope)
             Diagnostics.shared.record("Stack directory: " + error.localizedDescription)
         }

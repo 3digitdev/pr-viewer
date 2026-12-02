@@ -28,11 +28,16 @@ import AppKit
     static var background: Color { Color(nsColor: color(EditorSyntaxTheme.style?["editor.background"] as? String ?? (isDark ? "#29333d" : (style["editor.background"] as? String ?? "#F6EFE2")))) }
     static var selection: Color { Color(nsColor: color(isDark ? "#537b9c" : "#a8c4e0")) }
     static var gutter: Color { Color(nsColor: color(style["editor.line_number"] as? String ?? "#9a8060")) }
-    private static var cache: [Int: [Int: AttributedString]] = [:]
+    private struct CacheKey: Hashable {
+        let revision: UUID
+        let side: String
+        let dark: Bool
+        let theme: Int
+    }
+    private static var cache: [CacheKey: [Int: AttributedString]] = [:]
     static func clearCache() { cache.removeAll() }
     static func highlighted(_ file: ChangedFile, side: String) -> [Int: AttributedString] {
-        var hasher = Hasher(); hasher.combine(file); hasher.combine(side); hasher.combine(isDark); hasher.combine(EditorSyntaxTheme.revision)
-        let key = hasher.finalize()
+        let key = CacheKey(revision: file.syntaxRevision, side: side, dark: isDark, theme: EditorSyntaxTheme.revision)
         if let cached = cache[key] { return cached }
         let lines = file.lines.filter { $0.kind != .header && (side == "LEFT" ? $0.old != nil : $0.new != nil) }
         let ext = (file.id as NSString).pathExtension.lowercased()

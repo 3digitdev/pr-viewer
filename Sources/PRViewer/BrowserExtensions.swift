@@ -88,14 +88,14 @@ struct BrowserExtensionSetupView: View {
             }
             if browser == .firefox {
                 Text("Click Install in Firefox, then approve Firefox’s extension prompt. The signed extension and local bridge are included—no downloads or Terminal commands.").fixedSize(horizontal: false, vertical: true)
-                Text("If Firefox opens its add-ons page instead, drag the revealed XPI file onto it. A PR link verifies the connection after installation.").font(.caption).foregroundStyle(AppTheme.secondary)
+                Text("If Firefox opens its add-ons page instead, drag the revealed XPI file onto it. A PR link verifies the connection after installation.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("1. Click Set up Chrome below.")
                     Text("2. In Chrome, turn on Developer mode → Load unpacked.")
                     Text("3. Press ⇧⌘G, paste the copied folder path, and select the folder.")
                 }.font(.callout)
-                Text("Chrome requires these approval steps until a Web Store version is available. The bridge and extension ID are configured automatically. Remove any older manually installed PR Viewer extension to avoid duplicates.").font(.caption).foregroundStyle(AppTheme.secondary)
+                Text("Chrome requires these approval steps until a Web Store version is available. The bridge and extension ID are configured automatically. Remove any older manually installed PR Viewer extension to avoid duplicates.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
             }
             if browserApp == nil { Text("Install \(browser.title) first, then reopen this window.").foregroundStyle(AppTheme.secondary) }
             if !message.isEmpty { Text(message).font(.callout).foregroundStyle(AppTheme.success) }

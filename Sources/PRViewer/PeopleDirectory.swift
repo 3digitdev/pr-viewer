@@ -18,24 +18,26 @@ extension GitHubClient {
         let parts = repository.split(separator: "/")
         guard parts.count == 2 else { throw GitHubFailure(message: "Choose a repository.") }
         var people: [ReviewerSuggestion] = [], after: String?
+        var seen: Set<String> = []
         repeat {
             let page: PeoplePage = try await graph("query($owner:String!,$name:String!,$after:String) { repository(owner:$owner,name:$name) { assignableUsers(first:100,after:$after) { nodes { login name } pageInfo { hasNextPage endCursor } } } }", variables: ["owner": String(parts[0]), "name": String(parts[1]), "after": after as Any? ?? NSNull()])
             guard let connection = page.repository?.assignableUsers else { throw GitHubFailure(message: "Repository people are unavailable.") }
             people += connection.nodes
             if !connection.pageInfo.hasNextPage { break }
-            guard let cursor = connection.pageInfo.endCursor, cursor != after else { throw GitHubFailure(message: "Invalid people pagination cursor.") }
+            guard let cursor = connection.pageInfo.endCursor, seen.insert(cursor).inserted, seen.count < 100 else { throw GitHubFailure(message: "Invalid people pagination cursor.") }
             after = cursor
         } while true
         return ReviewerCompletion.matches(people, excluding: []).sorted { $0.login.localizedCaseInsensitiveCompare($1.login) == .orderedAscending }
     }
     @MainActor func allTeams(owner: String) async throws -> [ReviewerSuggestion] {
         var teams: [ReviewerSuggestion] = [], after: String?
+        var seen: Set<String> = []
         repeat {
             let page: TeamsPage = try await graph("query($owner:String!,$after:String) { organization: repositoryOwner(login:$owner) { ... on Organization { teams(first:100,after:$after) { nodes { slug name } pageInfo { hasNextPage endCursor } } } } }", variables: ["owner": owner, "after": after as Any? ?? NSNull()])
             guard let connection = page.organization?.teams else { return [] }
             teams += connection.nodes.map { .init(login: owner + "/" + $0.slug, name: $0.name) }
             if !connection.pageInfo.hasNextPage { break }
-            guard let cursor = connection.pageInfo.endCursor, cursor != after else { throw GitHubFailure(message: "Invalid team pagination cursor.") }
+            guard let cursor = connection.pageInfo.endCursor, seen.insert(cursor).inserted, seen.count < 100 else { throw GitHubFailure(message: "Invalid team pagination cursor.") }
             after = cursor
         } while true
         return teams
