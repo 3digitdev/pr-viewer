@@ -4,26 +4,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.21.0</title>
-            <pubDate>Wed, 02 Dec 2026 09:31:53 -0600</pubDate>
+            <title>0.22.0</title>
+            <pubDate>Wed, 02 Dec 2026 15:49:11 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261202.1</sparkle:version>
-            <sparkle:shortVersionString>0.21.0</sparkle:shortVersionString>
+            <sparkle:version>20261202.2</sparkle:version>
+            <sparkle:shortVersionString>0.22.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# PR Viewer 0.21.0
+            <description sparkle:format="markdown"><![CDATA[# PR Viewer 0.22.0
 
-- Subtle, readable PR selection highlights in light and dark mode, with the entire sidebar card clickable.
-- Keep the sidebar responsive while loading PRs by preparing syntax highlighting in the background; selecting another PR interrupts the current load.
-- Command–1 and Command–2 switch between PR Review and My PRs, with shortcut hints beside the navigation icons while Command is held.
-- Trackpad history navigation respects the macOS page-swipe preference, supports native swipe events, and preserves horizontal scrolling in content. Swipe left goes back; right goes forward.
-- Stable filter sheet layout for saved sets with many authors: scrollable fields and pinned header and actions.
-- Remove redundant instructional tooltips, including the drag-to-comment hint.
+- Filter the file tree by path or extension, with per-extension counts and a reset option.
+- Edit or delete your posted review comments from the diff and Conversations views. Deletion requires confirmation; changes respect GitHub permissions.
+- Clear Submit and Add to Review options in the comment editor, plus direct submission of saved drafts.
+- Fix clipped draft controls in inline diff cards.
+- Tighter diff rows: 22 points instead of 28, preserving font size and readable comment controls.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.21.0/PR.Viewer.zip" length="7568254" type="application/octet-stream" sparkle:edSignature="5Gp/cPxluyBT6sOQ+YIjzax7xW010qlKo0KNiLqsPiAzQrt1mjVQHC0UMIA3UHmKvZQw3SZjFF4qPyNbs5SfBw=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.22.0/PR.Viewer.zip" length="7648936" type="application/octet-stream" sparkle:edSignature="ly3p8ZsToSlxUhFa4TSn1UVtIIviuniiC2FLX/iOfmZwYciVO1SUvyS5emU3+f4Wd5Oyj2PQyglVRoXm5ZCDBQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: xIqF9o0OyfMgsThvdldAoNOJb6LRCQGgAVIDhNdrdsue4xF2+AoB8+yaSo27Wv3iwyrc1zxcqvkeRAknucTcAw==
-length: 2069
+edSignature: wffuWrqX6+MlhnkiWyUUGK+USAdJfAiS7jdLGKW1VAd091e76pEUVILYLsKAHM928YLFI9y6DA7f5BENBOITBA==
+length: 1788
 -->
