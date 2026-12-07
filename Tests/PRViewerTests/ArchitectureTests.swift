@@ -86,9 +86,11 @@ func auditClient(_ mode: AuditProtocol.Mode) -> GitHubClient {
     store.stackCache["old"] = .init(members: [], source: "old", loadedAt: Date())
     store.ciCache["old"] = .init(checks: [], warning: "old", loadedAt: Date())
     store.myReviews["old"] = "APPROVED"
+    store.reviewDecisions[store.stackKey(pr)] = "APPROVED"
     let connection = store.connectionID, epoch = store.detailEpoch
     store.resetConnectionState()
     precondition(store.connectionID != connection && store.detailEpoch != epoch)
+    precondition(store.reviewDecisions.isEmpty)
     precondition(store.openedPR == nil && store.activeDetailID == nil && store.ciCache.isEmpty && store.stackCache.isEmpty && store.myReviews.isEmpty)
     precondition(store.quickPRs.isEmpty && store.directoryEntries.isEmpty && store.authorNames.isEmpty && store.stackPositions.isEmpty && store.stackDirectoryScopes.isEmpty)
 }
@@ -312,4 +314,11 @@ func fileFiltersCombinePathsAndExtensions() {
     precondition(FileTreeFilter.paths(paths, query: "", excludedExtensions: []) == paths)
     let filtered = FileTreeFilter.paths(paths, query: "a_test", excludedExtensions: [])
     precondition(FileTreeEntry.rows(paths: filtered, collapsed: []).map(\.id) == ["test", "test/a_test.exs"])
+}
+
+func headerReviewDecisionOnlyShowsDecisions() {
+    precondition(PRReviewDecision.label("APPROVED") == "Approved")
+    precondition(PRReviewDecision.label("CHANGES_REQUESTED") == "Changes requested")
+    precondition(PRReviewDecision.label("REVIEW_REQUIRED") == nil)
+    precondition(PRReviewDecision.label(nil) == nil)
 }

@@ -67,9 +67,7 @@ struct PRDescriptionView: View {
     var body: some View {
         GeometryReader { geometry in
             if let description = pr.descriptionText, !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ScrollView {
-                    MarkdownComment(description).frame(width: max(1, geometry.size.width - 40), alignment: .leading).padding(20)
-                }
+                SelectableDescription(source: description)
             } else {
                 Text("No description provided").foregroundStyle(AppTheme.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             }

@@ -32,3 +32,31 @@ extension ReviewStore {
         } catch { Diagnostics.shared.record("Your review status: " + error.localizedDescription) }
     }
 }
+
+struct PRReviewDecision: Decodable, Sendable {
+    struct Repo: Decodable, Sendable {
+        struct Pull: Decodable, Sendable { let reviewDecision: String? }
+        let pullRequest: Pull?
+    }
+    let repository: Repo?
+    static func label(_ value: String?) -> String? {
+        switch value {
+        case "APPROVED": return "Approved"
+        case "CHANGES_REQUESTED": return "Changes requested"
+        default: return nil
+        }
+    }
+}
+extension ReviewStore {
+    func loadReviewDecision(_ pr: PullRequest) async {
+        guard !demo, pr.number > 0, pr.head != "demo" else { return }
+        let key = stackKey(pr), epoch = detailEpoch
+        let parts = pr.repository.split(separator: "/")
+        guard parts.count == 2 else { return }
+        do {
+            let result: PRReviewDecision = try await client.graph("query($owner:String!,$name:String!,$number:Int!) { repository(owner:$owner,name:$name) { pullRequest(number:$number) { reviewDecision } } }", variables: ["owner": String(parts[0]), "name": String(parts[1]), "number": pr.number])
+            guard epoch == detailEpoch, !Task.isCancelled else { return }
+            reviewDecisions[key] = result.repository?.pullRequest?.reviewDecision
+        } catch { Diagnostics.shared.record("PR review status: " + error.localizedDescription) }
+    }
+}

@@ -378,6 +378,14 @@ struct ReviewWorkspace: View {
                     HStack {
                         Label(pr.state.capitalized, systemImage: "arrow.triangle.pull").foregroundStyle(AppTheme.success).font(AppTheme.font(15, weight: .medium))
                         Text("\(pr.repository) #\(String(pr.number))").foregroundStyle(AppTheme.secondary).font(AppTheme.font(15, weight: .medium))
+                        if let label = PRReviewDecision.label(store.reviewDecisions[store.stackKey(pr)]) {
+                            let approved = store.reviewDecisions[store.stackKey(pr)] == "APPROVED"
+                            Label(label, systemImage: approved ? "checkmark.circle.fill" : "exclamationmark.bubble.fill")
+                                .font(AppTheme.font(12, weight: .medium))
+                                .foregroundStyle(approved ? AppTheme.success : AppTheme.removed)
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .background((approved ? AppTheme.success : AppTheme.removed).opacity(0.12), in: Capsule())
+                        }
                         Spacer()
                         Button {
                             NSPasteboard.general.clearContents()
@@ -593,8 +601,10 @@ if activeView == .review {
             guard !store.demo else { return }
             Task { await store.repositoryRefresh.refreshDue() }
         }
-        .task(id: pr.id + pr.head) {
-            await store.loadMyReview(pr)
+        .task(id: "review-status|\(store.detailEpoch)|\(pr.id)|\(pr.head)") {
+            async let mine: () = store.loadMyReview(pr)
+            async let decision: () = store.loadReviewDecision(pr)
+            _ = await (mine, decision)
         }
         .task(id: "management|\(store.detailEpoch)|\(activeView.rawValue)|\(pr.id)|\(pr.head)|\(isLoadingPR)") {
             if activeView == .mine, myPRDetail, !isLoadingPR { await management.load(pr, client: store.client, force: true) }

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import WebKit
 
 func patchTracksBothSidesAndHunkOffsets() {
     let lines = PatchParser.parse("@@ -18,2 +18,3 @@\n context\n-removed\n+added\n+another\n@@ -50 +80 @@\n-final\n+replacement\n\\ No newline at end of file")
@@ -31,8 +32,10 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 
 @main enum Verification {
     static func main() async throws {
+        descriptionDocumentEscapesUntrustedContent()
         try await ciLogsPreserveOutputGroupingAndCacheLifetime()
         try await postedCommentMutationsRespectOwnershipAndConfirmation()
+        headerReviewDecisionOnlyShowsDecisions()
         fileFiltersCombinePathsAndExtensions()
         viewHistoryPreservesBackForwardAndBranches()
         await backgroundSyntaxMatchesSynchronousRendering()
@@ -941,12 +944,12 @@ func savedFilterMatchingIgnoresCaseAndOrder() {
     let host = NSHostingView(rootView: PRDescriptionView(pr: pr))
     host.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
     host.layoutSubtreeIfNeeded()
-    func texts(_ view: NSView) -> [NSTextView] { (view as? NSTextView).map { [$0] } ?? view.subviews.flatMap(texts) }
+    func texts(_ view: NSView) -> [WKWebView] { (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(texts) }
     let views = texts(host)
     precondition(!views.isEmpty)
     for view in views {
         precondition(view.frame.width > 500)
-        precondition((view.textContainer?.containerSize.width ?? 0) > 500)
+        precondition(view.frame.height > 500)
     }
 }
 
@@ -1542,4 +1545,13 @@ func managementClient() -> GitHubClient {
     precondition(!succeeded && model.error == "Permission denied" && !store.posting && model.working.isEmpty)
     let ignored = await model.perform("Wrong PR", pr: PullRequest(number: 11, repository: "owner/repo", title: "Other", author: "author", requested: false, files: []), store: store) { preconditionFailure("Wrong PR mutation must not run") }
     precondition(!ignored)
+}
+
+@MainActor func descriptionDocumentEscapesUntrustedContent() {
+    let html = DescriptionDocument.html("# Heading\n\nFirst paragraph\n\n- second block\n\n```text\n</code><script>alert(1)</script>\n```", dark: false)
+    precondition(html.contains("<main id=\"formatted\"><h1>Heading</h1><p>First paragraph</p>"))
+    precondition(html.contains("second block"))
+    precondition(!html.contains("</code><script>alert(1)</script>"))
+    precondition(html.contains("&lt;/code&gt;"))
+    precondition(!DescriptionDocument.inline("[bad](javascript:alert)").contains("href="))
 }

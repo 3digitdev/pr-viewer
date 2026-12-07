@@ -32,6 +32,7 @@ import SwiftUI
     var localReviewVersion = 0
     private var recentPRs: [String: (pr: PullRequest, loadedAt: Date)] = [:]
     private var threadsLoadedAt: [String: Date] = [:]
+    var reviewDecisions: [String: String] = [:]
     var myReviews: [String: String] = [:]
     var myReviewDates: [String: Date] = [:]
     var stackCommentCache: [String: (comments: [StackIssueComment], loadedAt: Date)] = [:]
@@ -193,7 +194,7 @@ import SwiftUI
         preparedPRFiles.removeAll(); recentPRs.removeAll(); inlineAnchors.removeAll()
         threads.removeAll(); threadsLoadedAt.removeAll(); threadErrors.removeAll(); loadingThreads.removeAll()
         stackCache.removeAll(); stackErrors.removeAll(); loadingStacks.removeAll(); stackCommentCache.removeAll()
-        myReviews.removeAll(); myReviewDates.removeAll()
+        reviewDecisions.removeAll(); myReviews.removeAll(); myReviewDates.removeAll()
         loadingPRs.removeAll(); commentNavigation = nil; threadExpansion.removeAll()
         openedPR = nil
         // Search metadata remains available; full PR contents do not.
@@ -582,6 +583,7 @@ import SwiftUI
         let ids = Set(selected.map(\.id))
         for index in comments.indices where ids.contains(comments[index].id) { comments[index].posted = true }
         activity = demo ? "Review simulated locally. Nothing sent to GitHub." : "Submitted to GitHub."
+        if event != "IMMEDIATE" { await loadReviewDecision(pr) }
     }
 }
 
