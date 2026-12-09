@@ -4,21 +4,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.22.1</title>
-            <pubDate>Mon, 07 Dec 2026 13:43:58 -0600</pubDate>
+            <title>0.22.2</title>
+            <pubDate>Wed, 09 Dec 2026 12:40:30 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261207.1</sparkle:version>
-            <sparkle:shortVersionString>0.22.1</sparkle:shortVersionString>
+            <sparkle:version>20261209.1</sparkle:version>
+            <sparkle:shortVersionString>0.22.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[- Show the PR’s overall Approved or Changes requested status in the header.
-- Select and copy across the entire rendered PR description, including click-drag selection across paragraphs, headings, lists, and tables.
-- Keep Markdown source access, syntax highlighting, and Mermaid diagrams in the selectable description.
+            <description sparkle:format="markdown"><![CDATA[- Fix arrow-key file navigation to follow the visible tree order and skip collapsed folders.
+- Open the selected diff when navigating through files on an already approved PR.
+- Remove the local-commit diff source message from the status bar.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.22.1/PR.Viewer.zip" length="7678939" type="application/octet-stream" sparkle:edSignature="7gRslEz2zrgU9eDclz0GduqM6URrS5uCz4SqitFsB1zg9Xv6Lm4b+NwjBPXRuuWGrJ3LotK/4T8jgDRfbTqZDw=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.22.2/PR.Viewer.zip" length="7679553" type="application/octet-stream" sparkle:edSignature="EPPQayEY2DJ2tCJDnwnvmBoIe7XDf/RKj6zRo0rYuJ4QZQNqoph8KlicKYWTxBX4CUFH9tCZAZrRMSjtiZwUAw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: lkHROCv35T2+3pjuhu8xPie2RSqU0UYJX84UI2gMg/eK3Xyl0EMZCivWC3gPemvYuOHwEeRjhpp8VwgFQO3lBw==
-length: 1594
+edSignature: cZPrcoEshQu05XhNQ9YqvN1LS1buMR+Xt8V9pdcZCvOMFY0rZuGsuUnmK9Mi500M6eqB3pqVFhuCAQYCulKeDw==
+length: 1514
 -->
