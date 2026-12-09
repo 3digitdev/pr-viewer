@@ -98,6 +98,9 @@ struct ReviewWorkspace: View {
     private var filteredFilePaths: [String] {
         FileTreeFilter.paths(pr.files.map(\.id), query: fileQuery, excludedExtensions: excludedFileExtensions)
     }
+    private var visibleFileEntries: [FileTreeEntry] {
+        FileTreeEntry.rows(paths: filteredFilePaths, collapsed: fileQuery.isEmpty ? collapsedFolders : [])
+    }
     private var fileFilterControls: some View {
         HStack(spacing: 8) {
             TextField("Filter files…", text: $fileQuery).textFieldStyle(AppTextFieldStyle())
@@ -281,7 +284,7 @@ struct ReviewWorkspace: View {
                     if filteredFilePaths.isEmpty && !pr.files.isEmpty {
                         Text("No matching files").foregroundStyle(AppTheme.secondary).frame(maxWidth: .infinity).padding(.vertical, 24)
                     }
-                    ForEach(FileTreeEntry.rows(paths: filteredFilePaths, collapsed: fileQuery.isEmpty ? collapsedFolders : [])) { entry in
+                    ForEach(visibleFileEntries) { entry in
                         HStack(spacing: 6) {
                             if entry.folder {
                                 Button {
@@ -779,8 +782,10 @@ if activeView == .review {
     }
     func moveFile(_ direction: Int) {
         focus = .files; detailTab = "Diff"
-        selectedFile = ListNavigation.destination(in: filteredFilePaths, selected: selectedFile, direction: direction)
-        detailTab = "Diff"
+        guard let path = ListNavigation.destination(in: visibleFileEntries.filter { !$0.folder }.map(\.id), selected: selectedFile, direction: direction) else { return }
+        selectedFile = path
+        collapsedDiffs.remove(path)
+        expandedReviewed.insert(path)
     }
     func refreshManagedPR() {
         Task {

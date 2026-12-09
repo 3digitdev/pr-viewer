@@ -417,7 +417,6 @@ import SwiftUI
             return result.sorted { $0.0 < $1.0 }
         }
         let changedFiles = loaded.map { $0.1 }
-        let localCount = loaded.filter { $0.2 }.count
         // Warm every file before publishing the PR, so tree navigation does no parsing.
         for file in changedFiles {
             guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
@@ -440,7 +439,6 @@ import SwiftUI
         if preparedPRFiles.count >= 8 || preparedPRFiles.values.reduce(0, { $0 + size($1) }) + newBytes > 64_000_000 { preparedPRFiles.removeAll() }
         if newBytes <= 64_000_000 { preparedPRFiles[preparedKey] = changedFiles }
         Diagnostics.shared.record("PERF PR \(reference.id): metadata \(Int(metadataTime * 1000)) ms, total prepared \(Int(Date().timeIntervalSince(started) * 1000)) ms, \(changedFiles.count) files", level: "PERF")
-        if localRepository != nil { activity = "\(localCount) of \(files.count) diffs read from local commits; remaining patches from GitHub. Checkout unchanged." }
         return PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested,
             files: changedFiles, head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body, additions: pull.additions, deletions: pull.deletions, createdAt: pull.created_at, closedAt: pull.closed_at)
     }

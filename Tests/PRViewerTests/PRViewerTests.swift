@@ -578,6 +578,16 @@ func mixedReviewerSearchUnionsAndDeduplicates() async throws {
 }
 
 func fileTreeCollapsesDescendantsAndSortsFoldersFirst() {
+    let unsorted = ["src/z.ex", "src/nested/file10.ex", "root.ex", "src/nested/file2.ex", "src/a.ex"]
+    let visible = FileTreeEntry.rows(paths: unsorted, collapsed: []).filter { !$0.folder }.map(\.id)
+    precondition(visible == ["src/nested/file2.ex", "src/nested/file10.ex", "src/a.ex", "src/z.ex", "root.ex"])
+    for pair in zip(visible, visible.dropFirst()) {
+        precondition(ListNavigation.destination(in: visible, selected: pair.0, direction: 1) == pair.1)
+        precondition(ListNavigation.destination(in: visible, selected: pair.1, direction: -1) == pair.0)
+    }
+    let collapsed = FileTreeEntry.rows(paths: unsorted, collapsed: ["src/nested"]).filter { !$0.folder }.map(\.id)
+    precondition(ListNavigation.destination(in: collapsed, selected: "src/a.ex", direction: -1) == "src/a.ex")
+
     let paths = ["z.swift", "Sources/B/b.swift", "Sources/a.swift", "Tests/test.swift"]
     let rows = FileTreeEntry.rows(paths: paths, collapsed: ["Sources/B"])
     precondition(rows.map(\.id) == ["Sources", "Sources/B", "Sources/a.swift", "Tests", "Tests/test.swift", "z.swift"])
