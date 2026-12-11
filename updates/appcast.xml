@@ -4,21 +4,26 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.22.2</title>
-            <pubDate>Wed, 09 Dec 2026 12:40:30 -0600</pubDate>
+            <title>0.23.0</title>
+            <pubDate>Fri, 11 Dec 2026 09:30:20 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261209.1</sparkle:version>
-            <sparkle:shortVersionString>0.22.2</sparkle:shortVersionString>
+            <sparkle:version>20261211.1</sparkle:version>
+            <sparkle:shortVersionString>0.23.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[- Fix arrow-key file navigation to follow the visible tree order and skip collapsed folders.
-- Open the selected diff when navigating through files on an already approved PR.
-- Remove the local-commit diff source message from the status bar.
+            <description sparkle:format="markdown"><![CDATA[Have ideas for other settings you’d like to see? Please reach out or [open an issue](https://github.com/3digitdev/pr-viewer/issues) and tell us what would help.
+
+- Open the new Settings window with **⌘,**, styled to match the app.
+- Adjust fonts and sizes separately for descriptions, diffs, the file tree, PR lists, CI, and stacks. PR descriptions now default to 15pt, up from 13pt.
+- Find application appearance and imported syntax colors together in Settings → Appearance.
+- Choose a default Finish Review decision and whether the primary comment button adds to a review or comments immediately.
+- Choose a default saved filter for each account and repository, or keep the last used filter.
+- Settings save automatically and include reset controls.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.22.2/PR.Viewer.zip" length="7679553" type="application/octet-stream" sparkle:edSignature="EPPQayEY2DJ2tCJDnwnvmBoIe7XDf/RKj6zRo0rYuJ4QZQNqoph8KlicKYWTxBX4CUFH9tCZAZrRMSjtiZwUAw=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.23.0/PR.Viewer.zip" length="7746585" type="application/octet-stream" sparkle:edSignature="17Cmd+JEkRgKU7vY/qs30Rm+PV1M4woIgwbKyo60Ply85AfV6yykntw/YAHHfiARjihxTmozQdRpsGux+3GPCg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: cZPrcoEshQu05XhNQ9YqvN1LS1buMR+Xt8V9pdcZCvOMFY0rZuGsuUnmK9Mi500M6eqB3pqVFhuCAQYCulKeDw==
-length: 1514
+edSignature: igvyZ12GbJc+s54xo+LDyYrhT7CKb1sfcdDiMhNpGw/Pt8YvG15OdpUC8l8wOBmpjJmTeGFjQ4tGKh2OgXntBA==
+length: 2030
 -->
