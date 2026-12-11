@@ -218,7 +218,7 @@ struct ManagedCIView: View {
             HStack {
                 Text("Pipelines").font(.headline)
                 if model.awaitingRerun { ProgressView("Waiting for rerun…").controlSize(.small) }
-                Text("\(model.runs.filter { $0.conclusion == "success" }.count) passed · \(model.runs.filter(\.failed).count) failed").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                Text("\(model.runs.filter { $0.conclusion == "success" }.count) passed · \(model.runs.filter(\.failed).count) failed").font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary)
                 Spacer()
                 Button("Rerun failed") { rerunPipelines(failedOnly: true) }.disabled(model.awaitingRerun || store.posting || !model.working.isEmpty || !model.runs.contains { !$0.pending && $0.failed })
                 Button("Rerun all") { rerunPipelines(failedOnly: false) }.disabled(model.awaitingRerun || store.posting || !model.working.isEmpty || !model.runs.contains { !$0.pending })
@@ -258,7 +258,7 @@ struct ManagedCIView: View {
                 } label: { Image(systemName: expanded.contains(run.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show pipeline jobs")
                 status(run.conclusion ?? run.status)
                 Text(run.name ?? "Workflow").fontWeight(.semibold)
-                Text("#\(run.run_number) · attempt \(run.run_attempt ?? 1)").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                Text("#\(run.run_number) · attempt \(run.run_attempt ?? 1)").font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary)
                 Spacer()
                 copy(run.html_url)
                 Button { open(run.html_url) } label: { Image(systemName: "arrow.up.right.square") }.help("Open pipeline in browser")
@@ -286,11 +286,11 @@ struct ManagedCIView: View {
                 if job.status == "completed" { Button("Rerun") { rerun(job: job.id) }.disabled(model.awaitingRerun) }
             }.padding(.vertical, 4).contentShape(Rectangle()).onTapGesture { toggleJob(job) }
             if expandedJobs.contains(job.id) {
-                if let message = model.jobDetailsNotice[job.id] { Text(message).font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary).padding(.leading, 24) }
+                if let message = model.jobDetailsNotice[job.id] { Text(message).font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary).padding(.leading, 24) }
                 CIJobLogDetails(jobID: job.id, suppliedJob: job, store: store, pr: pr)
                 ForEach(Array((model.annotations[job.id] ?? []).enumerated()), id: \.offset) { _, annotation in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(annotation.path):\(annotation.start_line) · \(annotation.annotation_level)").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                        Text("\(annotation.path):\(annotation.start_line) · \(annotation.annotation_level)").font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary)
                         if let title = annotation.title { Text(title).bold() }
                         Text(annotation.message).textSelection(.enabled)
                     }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 6))
@@ -309,7 +309,7 @@ struct ManagedCIView: View {
     private func status(_ value: String) -> some View {
         let success = value == "success", failed = ["failure", "timed_out", "action_required"].contains(value)
         return Label(value.replacingOccurrences(of: "_", with: " ").capitalized, systemImage: success ? "checkmark.circle.fill" : failed ? "xmark.circle.fill" : "clock")
-            .font(AppTheme.metadataFont).foregroundStyle(success ? AppTheme.success : failed ? AppTheme.removed : AppTheme.secondary)
+            .font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(success ? AppTheme.success : failed ? AppTheme.removed : AppTheme.secondary)
     }
     private func copy(_ url: String) -> some View {
         Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url, forType: .string); copied = url } label: { Image(systemName: copied == url ? "checkmark" : "link") }.help("Copy CI link")

@@ -59,7 +59,7 @@ struct CIJobLogDetails: View {
                 }
                 if allOutput, let document = state.document { CILogConsole(lines: document.lines, truncated: document.truncated) }
             }
-        }.font(AppTheme.metadataFont)
+        }.font(TextAppearance.font(.ci, offset: -1))
             .task(id: "\(pr.id)|\(jobID)|\(store.jobLogs.revision)") {
                 guard store.ownsDetail(pr.id) else { return }
                 state = store.jobLogs.entry(jobID)
@@ -120,7 +120,7 @@ private struct CILogConsole: View {
                                     .foregroundStyle(row.line.isError ? AppTheme.removed : row.line.text.contains("Classification:") ? AppTheme.folder : AppTheme.text)
                                     .textSelection(.enabled)
                             }
-                        }.font(.system(size: 12, design: .monospaced))
+                        }.font(Font(AppPreferences.shared.value.style(.ci).family.isEmpty ? NSFont.monospacedSystemFont(ofSize: AppPreferences.shared.value.style(.ci).size - 1, weight: .regular) : AppPreferences.shared.value.style(.ci).nsFont()))
                             .padding(.leading, CGFloat(min(row.depth, 12)) * 10).padding(.vertical, 2).padding(.trailing, 12)
                             .fixedSize(horizontal: true, vertical: false)
                             .background(row.line.isError ? AppTheme.removed.opacity(0.12) : .clear)

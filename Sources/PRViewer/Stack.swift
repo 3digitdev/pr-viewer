@@ -208,7 +208,7 @@ struct StackView: View {
                                 }
                                 if index == members.count - 1 { Text("· Top") }
                             }
-                            .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                            .font(TextAppearance.font(.stack, offset: -1)).foregroundStyle(AppTheme.secondary)
                             StackMemberCard(store: store, repository: pr.repository, member: member, current: member.number == pr.number, open: open)
                         }
                         .padding(.leading, indent)
@@ -240,10 +240,10 @@ private struct StackMemberCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("#\(String(member.number))  " + member.title).fontWeight(.semibold).multilineTextAlignment(.leading)
+                Text("#\(String(member.number))  " + member.title).font(TextAppearance.font(.stack, weight: .semibold)).multilineTextAlignment(.leading)
                 Spacer()
-                if current { Text("Current").font(AppTheme.metadataFont).foregroundStyle(AppTheme.success) }
-                Text(member.publication).font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                if current { Text("Current").font(TextAppearance.font(.stack, offset: -1)).foregroundStyle(AppTheme.success) }
+                Text(member.publication).font(TextAppearance.font(.stack, offset: -1)).foregroundStyle(AppTheme.secondary)
             }.allowsHitTesting(false)
             HStack(spacing: 16) {
                 Label(member.ci == "NONE" ? "No CI" : "CI: " + member.ci.replacingOccurrences(of: "_", with: " ").capitalized,
@@ -257,7 +257,7 @@ private struct StackMemberCard: View {
                     Label("\(member.comments.totalCount) comments · \(member.reviewThreads.totalCount) threads", systemImage: "bubble.left.and.bubble.right")
                 }
                 .disabled(member.comments.totalCount == 0 && member.reviewThreads.totalCount == 0)
-            }.font(AppTheme.metadataFont)
+            }.font(TextAppearance.font(.stack, offset: -1))
             if comments { StackComments(store: store, pr: member.pull(repository: repository)) }
         }.padding(12)
             .background {

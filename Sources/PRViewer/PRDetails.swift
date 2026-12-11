@@ -85,9 +85,9 @@ struct PRCIView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text("CI status").font(AppTheme.font(17, weight: .semibold))
+                Text("CI status").font(TextAppearance.font(.ci, offset: 4, weight: .semibold))
                 Text("\(checks.filter(\.passed).count) passed · \(checks.filter(\.failed).count) failed · \(checks.filter(\.pending).count) pending")
-                    .font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
+                    .font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary)
                 Spacer()
                 if loading { ProgressView().controlSize(.small) }
                 Button("Refresh") { Task { await load(force: true) } }.disabled(loading)
@@ -97,7 +97,7 @@ struct PRCIView: View {
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if !warning.isEmpty { Text(warning).foregroundStyle(.orange).font(AppTheme.metadataFont) }
+                    if !warning.isEmpty { Text(warning).foregroundStyle(.orange).font(TextAppearance.font(.ci, offset: -1)) }
                     ForEach(checks) { check in
                         CICheckRow(check: check, store: store, pr: pr)
                     }
@@ -143,13 +143,13 @@ private struct CICheckRow: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 if hasDetails {
-                    Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(AppTheme.metadataFont) }
+                    Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(TextAppearance.font(.ci, offset: -1)) }
                         .buttonStyle(.plain).accessibilityLabel(expanded ? "Collapse details" : "Expand details")
                 }
                 Image(systemName: check.icon).foregroundStyle(check.color)
                 Text(check.name).fontWeight(.medium)
                 Spacer()
-                Text(check.label).font(AppTheme.metadataFont).foregroundStyle(check.color)
+                Text(check.label).font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(check.color)
                 if let address = check.url, let url = URL(string: address), ["https", "http"].contains(url.scheme ?? "") {
                     Link("Open ↗", destination: url).buttonStyle(AppButtonStyle())
                         .help(check.provider == "GitHub Actions" ? "Open in GitHub Actions" : "Open check details")

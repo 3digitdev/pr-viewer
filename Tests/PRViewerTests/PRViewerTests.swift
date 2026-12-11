@@ -32,6 +32,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 
 @main enum Verification {
     static func main() async throws {
+        settingsPersistAndKeepRepositoryDefaultsScoped()
         descriptionDocumentEscapesUntrustedContent()
         try await ciLogsPreserveOutputGroupingAndCacheLifetime()
         try await postedCommentMutationsRespectOwnershipAndConfirmation()
@@ -135,7 +136,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 90 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 91 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1564,4 +1565,38 @@ func managementClient() -> GitHubClient {
     precondition(!html.contains("</code><script>alert(1)</script>"))
     precondition(html.contains("&lt;/code&gt;"))
     precondition(!DescriptionDocument.inline("[bad](javascript:alert)").contains("href="))
+}
+
+@MainActor func settingsPersistAndKeepRepositoryDefaultsScoped() {
+    let suite = "prviewer.settings.tests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let preferences = AppPreferences(defaults: defaults)
+    precondition(preferences.value.style(.description).size == 15)
+    precondition(preferences.value.validReviewDecision == "APPROVE" && !preferences.value.commentImmediately)
+    preferences.setStyle(TextStyle(size: 19, family: "Menlo"), area: .diff)
+    preferences.value.reviewDecision = "COMMENT"; preferences.value.commentImmediately = true
+    let loaded = AppPreferences(defaults: defaults)
+    precondition(loaded.value.style(.diff) == TextStyle(size: 19, family: "Menlo"))
+    precondition(loaded.value.validReviewDecision == "COMMENT" && loaded.value.commentImmediately)
+    loaded.value.reviewDecision = "unexpected"
+    precondition(loaded.value.validReviewDecision == "APPROVE")
+    loaded.setStyle(TextStyle(size: 200), area: .tree)
+    precondition(loaded.value.style(.tree).size == 26)
+    loaded.reset()
+    precondition(AppPreferences(defaults: defaults).value == AppSettingsValue())
+    var filters = PRFilters(); filters.authors = ["alice"]
+    let saved = SavedFilterSet(id: "saved", name: "Alice", filters: filters)
+    SavedFilterPreferences(defaults: defaults).save([saved], account: "reviewer", repository: "owner/repo")
+    let selection = DefaultFilterPreferences(defaults: defaults)
+    selection.save(saved.id, account: "reviewer", repository: "owner/repo")
+    let resolved = selection.resolve(account: "reviewer", repository: "owner/repo")
+    precondition(resolved.0 == filters && resolved.1 == saved.id)
+    precondition(selection.resolve(account: "other", repository: "owner/repo").0.isDefault)
+    precondition(selection.resolve(account: "reviewer", repository: "other/repo").0.isDefault)
+    selection.save("none", account: "reviewer", repository: "owner/repo")
+    precondition(selection.resolve(account: "reviewer", repository: "owner/repo").0.isDefault)
+    FilterPreferences(defaults: defaults).save(filters, account: "reviewer", repository: "owner/repo")
+    selection.save("deleted", account: "reviewer", repository: "owner/repo")
+    precondition(selection.resolve(account: "reviewer", repository: "owner/repo").0 == filters)
 }

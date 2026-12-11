@@ -143,6 +143,7 @@ enum EditorThemeImport {
 }
 extension Notification.Name { static let editorSyntaxThemeChanged = Notification.Name("editorSyntaxThemeChanged") }
 struct EditorSyntaxThemePicker: View {
+    var embedded = false
     @State private var editor = "Zed"
     @State private var busy = false
     @State private var status = EditorSyntaxTheme.snapshot?["name"] as? String ?? "Code Gem (built-in)"
@@ -155,7 +156,7 @@ struct EditorSyntaxThemePicker: View {
             Text(status).font(.callout).textSelection(.enabled)
             HStack {
                 Button("Use Code Gem") { EditorSyntaxTheme.set(nil); status = "Code Gem (built-in)" }
-                Button("Done") { EditorSyntaxTheme.close() }.keyboardShortcut(.cancelAction)
+                if !embedded { Button("Done") { EditorSyntaxTheme.close() }.keyboardShortcut(.cancelAction) }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 Button("Import syntax colors") {

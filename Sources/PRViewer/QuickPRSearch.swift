@@ -59,9 +59,9 @@ struct QuickPRSearch: View {
                         ForEach(Array(results.enumerated()), id: \.element.id) { index, pr in
                             Button { choose(pr) } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(pr.title).font(AppTheme.font(15, weight: .medium)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text(pr.author.isEmpty ? pr.repository + " #\(String(pr.number))" : "#\(String(pr.number)) · \(store.authorLabel(pr.author))").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
-                                    PRMetrics(pr: pr, stack: store.stackPosition(pr))
+                                    Text(pr.title).font(TextAppearance.font(.pullRequests, offset: 2, weight: .medium)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                                    Text(pr.author.isEmpty ? pr.repository + " #\(String(pr.number))" : "#\(String(pr.number)) · \(store.authorLabel(pr.author))").font(TextAppearance.font(.pullRequests, offset: -1)).foregroundStyle(AppTheme.secondary)
+                                    PRMetrics(pr: pr, stack: store.stackPosition(pr), textFont: TextAppearance.font(.pullRequests, offset: -1))
                                 }.padding(.horizontal, 14).frame(minHeight: 76).background(index == highlighted ? AppTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 6))
                                     .contentShape(Rectangle())
                             }.buttonStyle(.plain).id(pr.id).disabled(opening).help(pr.title)

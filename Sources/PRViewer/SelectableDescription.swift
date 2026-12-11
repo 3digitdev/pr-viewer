@@ -5,6 +5,7 @@ import WebKit
 struct SelectableDescription: NSViewRepresentable {
     let source: String
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.syntaxThemeRevision) private var syntaxThemeRevision
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> WKWebView {
         let view = WKWebView()
@@ -13,7 +14,8 @@ struct SelectableDescription: NSViewRepresentable {
         return view
     }
     func updateNSView(_ view: WKWebView, context: Context) {
-        let key = source + (colorScheme == .dark ? "dark" : "light")
+        let style = AppPreferences.shared.value.style(.description)
+        let key = source + (colorScheme == .dark ? "dark" : "light") + String(style.size) + style.family + String(syntaxThemeRevision)
         guard context.coordinator.key != key else { return }
         context.coordinator.key = key
         view.loadHTMLString(DescriptionDocument.html(source, dark: colorScheme == .dark), baseURL: nil)
@@ -84,12 +86,13 @@ struct SelectableDescription: NSViewRepresentable {
         }.joined()
     }
     static func html(_ source: String, dark: Bool) -> String {
-        """
+        let style = AppPreferences.shared.value.style(.description)
+        return """
         <!doctype html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: http: data:; font-src data:; connect-src 'none'">
         <style>
         #raw{white-space:pre-wrap}#source-toggle{float:none;margin:12px 0 0}
-        :root{color-scheme:\(dark ? "dark" : "light")}body{margin:0;padding:20px;font:13px/1.4 -apple-system;color:\(dark ? "#e5e9ed" : "#17191b");overflow-wrap:anywhere}p{margin:8px 0}h1,h2{font-size:17px}h3,h4,h5,h6{font-size:14px}h1,h2,h3,h4,h5,h6{margin:14px 0 8px}a{color:\(dark ? "#73b7ff" : "#0969da")}code{font-family:ui-monospace,monospace;background:\(dark ? "#ffffff16" : "#0000000c");border-radius:3px;padding:0 2px}pre{overflow:auto;margin:8px 0;white-space:pre;overflow-wrap:normal}pre code{background:none;padding:0}.item{display:flex;gap:4px;margin:4px 0}.marker{min-width:14px}blockquote{border-left:3px solid #8886;margin:8px 0;padding-left:10px}section{background:\(dark ? "#ffffff09" : "#00000006");padding:12px;border-radius:6px;margin:8px 0}header{color:\(dark ? "#adb8c2" : "#57636d");font-size:12px}button{float:right;margin-left:8px}table{border-collapse:collapse}td,th{border:1px solid #8885;padding:8px;min-width:140px;text-align:left}.table{overflow:auto}img{max-width:100%;object-fit:contain}svg{max-width:100%;height:auto}.mermaid-source{display:none}summary{cursor:pointer}hr{border:0;border-top:1px solid #8885}
+        :root{color-scheme:\(dark ? "dark" : "light")}body{margin:0;padding:20px;font:\(style.size)px/1.4 \(style.cssFamily);color:\(dark ? "#e5e9ed" : "#17191b");overflow-wrap:anywhere}p{margin:8px 0}h1,h2{font-size:1.3em}h3,h4,h5,h6{font-size:1.1em}h1,h2,h3,h4,h5,h6{margin:14px 0 8px}a{color:\(dark ? "#73b7ff" : "#0969da")}code{font-family:ui-monospace,monospace;background:\(dark ? "#ffffff16" : "#0000000c");border-radius:3px;padding:0 2px}pre{overflow:auto;margin:8px 0;white-space:pre;overflow-wrap:normal}pre code{background:none;padding:0}.item{display:flex;gap:4px;margin:4px 0}.marker{min-width:14px}blockquote{border-left:3px solid #8886;margin:8px 0;padding-left:10px}section{background:\(dark ? "#ffffff09" : "#00000006");padding:12px;border-radius:6px;margin:8px 0}header{color:\(dark ? "#adb8c2" : "#57636d");font-size:12px}button{float:right;margin-left:8px}table{border-collapse:collapse}td,th{border:1px solid #8885;padding:8px;min-width:140px;text-align:left}.table{overflow:auto}img{max-width:100%;object-fit:contain}svg{max-width:100%;height:auto}.mermaid-source{display:none}summary{cursor:pointer}hr{border:0;border-top:1px solid #8885}
         </style></head><body><main id="formatted">\(blocks(CommentMarkdown.parse(source)))</main><pre id="raw" hidden>\(escape(source))</pre><button id="source-toggle">Show Markdown source</button>
         <script>\(MermaidDocument.runtime ?? "")</script><script>
         document.getElementById('source-toggle').onclick=()=>{const f=document.getElementById('formatted'),r=document.getElementById('raw'),b=document.getElementById('source-toggle');r.hidden=!r.hidden;f.hidden=!r.hidden;b.textContent=r.hidden?'Show Markdown source':'Show formatted description'};

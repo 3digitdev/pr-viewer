@@ -225,10 +225,10 @@ struct ReviewWorkspace: View {
                 List(visiblePRs) { item in
                     Button { selectedPR = item.id } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(item.title).fontWeight(.medium)
-                        Text("\(item.repository) #\(String(item.number))").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
-                        Text("by \(store.authorLabel(item.author))").font(AppTheme.smallMetadataFont).foregroundStyle(AppTheme.secondary)
-                        PRMetrics(pr: item, stack: store.stackPosition(item))
+                        Text(item.title).font(TextAppearance.font(.pullRequests, weight: .medium))
+                        Text("\(item.repository) #\(String(item.number))").font(TextAppearance.font(.pullRequests, offset: -1)).foregroundStyle(AppTheme.secondary)
+                        Text("by \(store.authorLabel(item.author))").font(TextAppearance.font(.pullRequests, offset: -2)).foregroundStyle(AppTheme.secondary)
+                        PRMetrics(pr: item, stack: store.stackPosition(item), textFont: TextAppearance.font(.pullRequests, offset: -1))
                     }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
                         .foregroundStyle(AppTheme.text)
                         .background(selectedPR == item.id ? AppTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 8))
@@ -292,7 +292,7 @@ struct ReviewWorkspace: View {
                                 } label: {
                                     HStack(spacing: 4) {
                                         FolderStateIcon(open: !collapsedFolders.contains(entry.id))
-                                        Text(entry.name).font(AppTheme.font(11)).foregroundStyle(AppTheme.folder).lineLimit(1)
+                                        Text(entry.name).font(TextAppearance.font(.tree, offset: -1)).foregroundStyle(AppTheme.folder).lineLimit(1)
                                     }.contentShape(Rectangle())
                                 }.buttonStyle(.plain).accessibilityLabel("Toggle folder " + entry.id)
                             } else {
@@ -303,14 +303,14 @@ struct ReviewWorkspace: View {
                                 if let count = commentCounts[entry.id], count > 0 {
                                     HStack(spacing: 3) {
                                         Image(systemName: "text.bubble").font(.system(size: 10))
-                                        Text(String(count)).font(AppTheme.metadataFont).monospacedDigit()
+                                        Text(String(count)).font(TextAppearance.font(.tree)).monospacedDigit()
                                     }.foregroundStyle(AppTheme.secondary)
                                         .help("\(count) comment\(count == 1 ? "" : "s"), including replies and local drafts")
                                         .accessibilityElement(children: .ignore)
                                         .accessibilityLabel("\(count) comments")
                                 }
                                 if let changed = pr.files.first(where: { $0.id == entry.id }) {
-                                    LineChanges(additions: changed.addedLines, deletions: changed.removedLines).font(AppTheme.metadataFont)
+                                    LineChanges(additions: changed.addedLines, deletions: changed.removedLines).font(TextAppearance.font(.tree))
                                 }
                                 Button { markReviewed(entry.id, !isReviewed(entry.id)) } label: {
                                     ReviewEyeIcon(closed: isReviewed(entry.id))
@@ -319,7 +319,7 @@ struct ReviewWorkspace: View {
                                     .help(isReviewed(entry.id) ? "Mark as unreviewed" : "Mark as reviewed")
                                     .accessibilityLabel((isReviewed(entry.id) ? "Mark unreviewed " : "Mark reviewed ") + entry.id)
                             }
-                        }.font(AppTheme.font(12))
+                        }.font(TextAppearance.font(.tree))
                             .padding(.leading, CGFloat(entry.depth) * 9).frame(height: 28)
                             .overlay(alignment: .leading) {
                                 HStack(spacing: 0) {
@@ -447,12 +447,12 @@ if activeView == .review {
                 } else if detailTab == "Description" {
                     PRDescriptionView(pr: pr)
                 } else if detailTab == "Stack" {
-                    StackView(store: store, pr: pr) { number, tab in openStackPR(number, tab: tab) }
+                    StackView(store: store, pr: pr) { number, tab in openStackPR(number, tab: tab) }.font(TextAppearance.font(.stack))
                 } else if detailTab == "Manage", activeView == .mine {
                     ManagedSettingsView(model: management, store: store, pr: pr, refresh: refreshManagedPR)
                 } else if detailTab == "CI" {
-                    if activeView == .mine { ManagedCIView(model: management, store: store, pr: pr) }
-                    else { PRCIView(store: store, pr: pr) }
+                    if activeView == .mine { ManagedCIView(model: management, store: store, pr: pr).font(TextAppearance.font(.ci)) }
+                    else { PRCIView(store: store, pr: pr).font(TextAppearance.font(.ci)) }
                 } else if detailTab == "Conversations" {
                     ConversationsView(store: store, pr: pr, selectedFile: selectedFile) { path in selectedFile = path; collapsedDiffs.remove(path); expandedReviewed.insert(path); detailTab = "Diff" }
                 } else {
@@ -824,7 +824,7 @@ if activeView == .review {
             draft.commit != pr.head || !file.lines.contains { $0.kind != .header && (draft.side == "LEFT" ? $0.old : $0.new) == draft.line }
         }
         let revision = threads.map { $0.id + String($0.comments.nodes.count) }.joined(separator: "|") + drafts.map { $0.id.uuidString }.joined(separator: "|")
-        return VirtualDiffView(file: file, unified: unified, annotations: annotations,
+        return VirtualDiffView(textStyle: AppPreferences.shared.value.style(.diff), file: file, unified: unified, annotations: annotations,
             outside: hasOutside ? AnyView(VStack(spacing: 0) {
                 InlineThreadGroup(store: store, pr: pr, file: file, row: nil)
                 InlineDraftGroup(store: store, pr: pr, file: file, row: nil)
@@ -1059,8 +1059,9 @@ struct CommentComposer: View {
                 Button(savedAfterFailure ? "Close" : "Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
-                Button("Submit") { submit(true) }.disabled(empty || busy || savedAfterFailure)
-                Button("Add to Review") { submit(false) }.buttonStyle(AppButtonStyle(primary: true)).disabled(empty || busy || savedAfterFailure)
+                let immediately = AppPreferences.shared.value.commentImmediately
+                Button(immediately ? "Add to Review" : "Comment Now") { submit(!immediately) }.disabled(empty || busy || savedAfterFailure)
+                Button(immediately ? "Comment Now" : "Add to Review") { submit(immediately) }.buttonStyle(AppButtonStyle(primary: true)).disabled(empty || busy || savedAfterFailure)
             }
         }.padding(24).appAppearance().interactiveDismissDisabled(busy)
     }
@@ -1082,7 +1083,7 @@ struct ReviewComposer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var summary = ""
     var onApproved: () -> Void = {}
-    @State private var event = "APPROVE"
+    @State private var event = AppPreferences.shared.value.validReviewDecision
     @State private var failure = ""
     var summaryKey: String { "reviewSummary.\(store.account).\(pr.id)" }
     var drafts: [ReviewComment] { store.drafts(pr) }

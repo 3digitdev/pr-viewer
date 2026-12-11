@@ -6,6 +6,7 @@ import AppKit
 struct VirtualDiffView: NSViewRepresentable {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.syntaxThemeRevision) var syntaxThemeRevision
+    var textStyle = AppPreferences.shared.value.style(.diff)
     let file: ChangedFile
     let unified: Bool
     let annotations: [Int: AnyView]
@@ -47,7 +48,7 @@ struct VirtualDiffView: NSViewRepresentable {
         var identity = "", lastRevision = "", lastUnified = false, lastWidth: CGFloat = 0
         enum RenderRow { case code(DiffLine), annotation(Int), outside }
         func update(_ value: VirtualDiffView) {
-            let themedIdentity = value.file.id + value.fileRevision + value.file.syntaxRevision.uuidString + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision)
+            let themedIdentity = value.file.id + value.fileRevision + value.file.syntaxRevision.uuidString + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision) + String(value.textStyle.size) + value.textStyle.family
             let changed = identity != themedIdentity
             let modeChanged = lastUnified != value.unified
             parent = value
@@ -60,12 +61,14 @@ struct VirtualDiffView: NSViewRepresentable {
                 annotationHosts.removeAll(); annotationHeights.removeAll(); navigationTopRow = nil
                 container?.scroll.contentInsets.bottom = 0
                 offsets = [0, 0]; splitOffsets = [0, 0]; unifiedOffset = 0; range = nil
-                let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+                let font = value.textStyle.family.isEmpty ? NSFont.monospacedSystemFont(ofSize: value.textStyle.size, weight: .regular) : value.textStyle.nsFont()
                 func convert(_ values: [Int: AttributedString]) -> [Int: NSAttributedString] {
-                    values.mapValues { value in
-                        let result = NSMutableAttributedString(attributedString: NSAttributedString(value))
+                    values.mapValues { attributed in
+                        let result = NSMutableAttributedString(attributedString: NSAttributedString(attributed))
                         result.enumerateAttribute(.font, in: NSRange(location: 0, length: result.length)) { attr, span, _ in
-                            if attr == nil { result.addAttribute(.font, value: font, range: span) }
+                            let traits = (attr as? NSFont)?.fontDescriptor.symbolicTraits ?? []
+                            let styled = NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(traits), size: value.textStyle.size) ?? font
+                            result.addAttribute(.font, value: styled, range: span)
                         }
                         return result
                     }
@@ -151,7 +154,7 @@ struct VirtualDiffView: NSViewRepresentable {
         }
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-            if case .code = rows[row] { return 22 }
+            if case .code = rows[row] { return max(22, (parent?.textStyle.size ?? 12) + 10) }
             return heights[row] ?? 180
         }
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -385,7 +388,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
         let sides = parent.unified ? [line.kind == .removed ? "LEFT" : "RIGHT"] : ["LEFT", "RIGHT"]
         let width = bounds.width / CGFloat(sides.count)
         for (index, side) in sides.enumerated() {
-            let pane = NSRect(x: CGFloat(index) * width, y: 0, width: width, height: 22)
+            let pane = NSRect(x: CGFloat(index) * width, y: 0, width: width, height: bounds.height)
             guard parent.unified || !((side == "LEFT" && line.kind == .added) || (side == "RIGHT" && line.kind == .removed)) else { continue }
             NSGraphicsContext.saveGraphicsState(); pane.clip()
             if line.kind == .added || line.kind == .removed {
@@ -395,7 +398,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
             if let range = owner.range, owner.dragSide == side, let number, (range.start...range.end).contains(number) {
                 NSColor(CodeGem.selection).withAlphaComponent(0.35).setFill(); pane.fill()
             }
-            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular), .foregroundColor: NSColor(CodeGem.gutter)]
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedSystemFont(ofSize: parent.textStyle.size, weight: .regular), .foregroundColor: NSColor(CodeGem.gutter)]
             if line.kind != .header {
                 // Draw a crisp 14 pt plus in an 18 pt rounded target; the
                 // previous text glyph was too small at the 12 pt code font.
@@ -417,7 +420,7 @@ private struct NativeAnnotationHeight: PreferenceKey {
                 }
                 (line.kind == .added ? "+" : line.kind == .removed ? "−" : " " as NSString).draw(at: NSPoint(x: pane.minX + 70, y: 3), withAttributes: attrs)
             }
-            let codeRect = NSRect(x: pane.minX + 88, y: 0, width: max(0, width - 88), height: 22); codeRect.clip()
+            let codeRect = NSRect(x: pane.minX + 88, y: 0, width: max(0, width - 88), height: bounds.height); codeRect.clip()
             let text = (side == "LEFT" ? owner.left : owner.right)[line.id] ?? NSAttributedString(string: line.text, attributes: attrs)
             text.draw(at: NSPoint(x: codeRect.minX - owner.offsets[parent.unified ? 0 : index], y: 3))
             NSGraphicsContext.restoreGraphicsState()

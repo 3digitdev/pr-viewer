@@ -220,7 +220,7 @@ private struct MyPRCard: View {
                     .font(.system(size: 20)).foregroundStyle(member.isDraft ? AppTheme.secondary : AppTheme.success)
                 VStack(alignment: .leading, spacing: 6) {
                     Button { open("Diff") } label: {
-                        Text(member.title).font(AppTheme.font(17, weight: .semibold)).multilineTextAlignment(.leading)
+                        Text(member.title).font(TextAppearance.font(.pullRequests, offset: 4, weight: .semibold)).multilineTextAlignment(.leading)
                     }.buttonStyle(.plain).help(member.title)
                     HStack(spacing: 10) {
                         Text("#" + String(member.number)).foregroundStyle(AppTheme.secondary)
@@ -228,7 +228,7 @@ private struct MyPRCard: View {
                         if let count = member.changedFiles { Text("\(count) \(count == 1 ? "file" : "files")").foregroundStyle(AppTheme.secondary) }
                         if let age = PRAge.label(createdAt: member.createdAt) { Text(age).foregroundStyle(AppTheme.secondary) }
                         if let head = member.headRefName, let base = member.baseRefName { Text(head + " → " + base).foregroundStyle(AppTheme.secondary).lineLimit(1) }
-                    }.font(AppTheme.metadataFont)
+                    }.font(TextAppearance.font(.pullRequests, offset: -1))
                 }
                 Spacer()
                 Button {
@@ -245,7 +245,7 @@ private struct MyPRCard: View {
                 Spacer()
                 Button("CI", systemImage: "checklist") { open("CI") }
                 Button("Comments", systemImage: "bubble.left.and.bubble.right") { open("Conversations") }
-            }.font(AppTheme.metadataFont)
+            }.font(TextAppearance.font(.pullRequests, offset: -1))
         }.padding(18).background(AppTheme.subtle, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(AppTheme.border, lineWidth: 0.5))
             .contentShape(RoundedRectangle(cornerRadius: 10))

@@ -131,8 +131,9 @@ import SwiftUI
         let scope = account.lowercased() + ":" + name.lowercased()
         guard filterScope != scope else { return }
         filterScope = scope
-        filters = FilterPreferences().load(account: account, repository: name)
-        activeFilterSetID = FilterPreferences().activeSetID(account: account, repository: name)
+        SettingsRepository.shared.account = account; SettingsRepository.shared.repository = name
+        let defaults = DefaultFilterPreferences().resolve(account: account, repository: name)
+        filters = defaults.0; activeFilterSetID = defaults.1
         if automaticallyPreloadDirectory { warmRepositoryCaches(name) }
     }
     func applyFilters(_ value: PRFilters, repository: String, savedSetID: String? = nil) {
@@ -210,6 +211,7 @@ import SwiftUI
         repositoryBranches.clear()
         generation += 1; connectionID = UUID(); activeDetailID = nil
         clearDetailData()
+        SettingsRepository.shared.account = ""; SettingsRepository.shared.repository = ""
         listRequest = UUID(); filterScope = ""; directoryScope = ""; quickPRScope = ""
         directoryRequest = UUID(); quickPRRequest = UUID(); stackDirectoryRequests.removeAll()
         directoryEntries = []; directoryLoading = false; directoryWarning = nil

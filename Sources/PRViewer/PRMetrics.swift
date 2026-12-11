@@ -13,6 +13,7 @@ struct LineChanges: View {
 struct PRMetrics: View {
     let pr: PullRequest
     var stack: StackPosition? = nil
+    var textFont: Font = AppTheme.metadataFont
     var body: some View {
         HStack(spacing: 8) {
             LineChanges(additions: pr.additions, deletions: pr.deletions)
@@ -28,7 +29,7 @@ struct PRMetrics: View {
                     .help("Stack position \(stack.position) of \(stack.count), counting from the base")
                     .accessibilityLabel("Stack position \(stack.position) of \(stack.count)")
             }
-        }.font(AppTheme.metadataFont).monospacedDigit().fixedSize()
+        }.font(textFont).monospacedDigit().fixedSize()
     }
 }
 @MainActor enum PRAge {

@@ -40,15 +40,9 @@ import SwiftUI
                         .disabled(!appUpdater.canCheckForUpdates)
                 }
                 ReviewMenuCommands()
-                CommandMenu("Appearance") {
-                    Button("Diff syntax highlighting…") { EditorSyntaxTheme.show() }
-                    Divider()
-                    ForEach(["light", "dark", "system"], id: \.self) { mode in
-                        Toggle(mode.capitalized, isOn: Binding(get: { appearance == mode }, set: { selected in if selected { appearance = mode } }))
-                    }
-                }
+
             }
-        Settings { LinkRoutingSettings() }
+        Settings { AppSettingsView() }
     }
 }
 #endif
