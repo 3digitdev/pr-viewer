@@ -7,6 +7,7 @@ struct VirtualDiffView: NSViewRepresentable {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.syntaxThemeRevision) var syntaxThemeRevision
     var textStyle = AppPreferences.shared.value.style(.diff)
+    var indentationSize = 2
     let file: ChangedFile
     let unified: Bool
     let annotations: [Int: AnyView]
@@ -48,7 +49,7 @@ struct VirtualDiffView: NSViewRepresentable {
         var identity = "", lastRevision = "", lastUnified = false, lastWidth: CGFloat = 0
         enum RenderRow { case code(DiffLine), annotation(Int), outside }
         func update(_ value: VirtualDiffView) {
-            let themedIdentity = value.file.id + value.fileRevision + value.file.syntaxRevision.uuidString + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision) + String(value.textStyle.size) + value.textStyle.family
+            let themedIdentity = value.file.id + value.fileRevision + value.file.syntaxRevision.uuidString + (CodeGem.isDark ? "-dark" : "-light") + String(value.syntaxThemeRevision) + String(value.textStyle.size) + value.textStyle.family + "|indent=\(value.indentationSize)"
             let changed = identity != themedIdentity
             let modeChanged = lastUnified != value.unified
             parent = value
@@ -62,6 +63,7 @@ struct VirtualDiffView: NSViewRepresentable {
                 container?.scroll.contentInsets.bottom = 0
                 offsets = [0, 0]; splitOffsets = [0, 0]; unifiedOffset = 0; range = nil
                 let font = value.textStyle.family.isEmpty ? NSFont.monospacedSystemFont(ofSize: value.textStyle.size, weight: .regular) : value.textStyle.nsFont()
+                let paragraph = Indentation.paragraph(font: font, size: value.indentationSize)
                 func convert(_ values: [Int: AttributedString]) -> [Int: NSAttributedString] {
                     values.mapValues { attributed in
                         let result = NSMutableAttributedString(attributedString: NSAttributedString(attributed))
@@ -70,11 +72,12 @@ struct VirtualDiffView: NSViewRepresentable {
                             let styled = NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(traits), size: value.textStyle.size) ?? font
                             result.addAttribute(.font, value: styled, range: span)
                         }
+                        result.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: result.length))
                         return result
                     }
                 }
                 left = convert(CodeGem.highlighted(value.file, side: "LEFT")); right = convert(CodeGem.highlighted(value.file, side: "RIGHT"))
-                contentWidth = max(800, value.file.lines.map { ($0.text as NSString).size(withAttributes: [.font: font]).width + 100 }.max() ?? 800)
+                contentWidth = max(800, (Array(left.values) + Array(right.values)).map { $0.size().width + 100 }.max() ?? 800)
             }
             if changed || modeChanged || lastRevision != value.revision {
                 rows = value.file.lines.flatMap { line -> [RenderRow] in
@@ -165,7 +168,7 @@ struct VirtualDiffView: NSViewRepresentable {
                 cell.setAccessibilityElement(true); cell.setAccessibilityRole(.staticText)
                 cell.setAccessibilityLabel("Original \(line.old.map(String.init) ?? "") Modified \(line.new.map(String.init) ?? ""): \(line.text)")
                 cell.setAccessibilityCustomActions([NSAccessibilityCustomAction(name: "Add inline comment", target: cell, selector: #selector(NativeCodeCell.addAccessibleComment))])
-                cell.toolTip = nil
+                cell.toolTip = nil; cell.needsLayout = true
                 cell.needsDisplay = true
                 return cell
             }
@@ -373,6 +376,18 @@ private struct NativeAnnotationHeight: PreferenceKey {
     weak var owner: VirtualDiffView.Coordinator?
     var line: DiffLine?
     override var isFlipped: Bool { true }
+    override func layout() {
+        super.layout()
+        removeAllToolTips()
+        guard let parent = owner?.parent, let line, line.kind != .header else { return }
+        let sides = parent.unified ? [line.kind == .removed ? "LEFT" : "RIGHT"] : ["LEFT", "RIGHT"]
+        let width = bounds.width / CGFloat(sides.count)
+        for (index, side) in sides.enumerated() {
+            guard !((side == "LEFT" && line.old == nil) || (side == "RIGHT" && line.new == nil)) else { continue }
+            addToolTip(NSRect(x: CGFloat(index) * width + 5, y: 2, width: 18, height: 18), owner: self, userData: nil)
+        }
+    }
+    @objc func view(_ view: NSView, stringForToolTip tag: Int, point: NSPoint, userData: UnsafeMutableRawPointer?) -> String { "Comment" }
     override func hitTest(_ point: NSPoint) -> NSView? { nil } // Table owns range selection across recycled rows.
     @objc func addAccessibleComment() -> Bool { accessibilityPerformPress() }
     override func accessibilityPerformPress() -> Bool {

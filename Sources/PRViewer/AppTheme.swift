@@ -145,3 +145,13 @@ extension View {
             .presentationBackground(AppTheme.surface)
     }
 }
+
+extension View {
+    func formSubmitShortcut() -> some View {
+        #if os(macOS)
+        keyboardShortcut(.return, modifiers: .command)
+        #else
+        keyboardShortcut(.return, modifiers: .control)
+        #endif
+    }
+}

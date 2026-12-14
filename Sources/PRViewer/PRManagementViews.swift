@@ -185,7 +185,7 @@ struct ManagedBranchPicker: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 TextField("Search all branches…", text: $search)
-                Button(action: refresh) { Image(systemName: "arrow.clockwise") }.help("Refresh repository branches").disabled(model.branchLoading)
+                Button(action: refresh) { Image(systemName: "arrow.clockwise") }.help("Refresh").disabled(model.branchLoading)
             }
             if !model.branchError.isEmpty { Text(model.branchError).font(AppTheme.metadataFont).foregroundStyle(AppTheme.removed) }
             if model.branchLoading { ProgressView("Loading branches… (\(model.branches.count))").controlSize(.small) }
@@ -255,13 +255,13 @@ struct ManagedCIView: View {
             HStack(spacing: 10) {
                 Button {
                     togglePipeline(run)
-                } label: { Image(systemName: expanded.contains(run.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show pipeline jobs")
+                } label: { Image(systemName: expanded.contains(run.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show pipeline jobs").help(expanded.contains(run.id) ? "Collapse" : "Expand")
                 status(run.conclusion ?? run.status)
                 Text(run.name ?? "Workflow").fontWeight(.semibold)
                 Text("#\(run.run_number) · attempt \(run.run_attempt ?? 1)").font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(AppTheme.secondary)
                 Spacer()
                 copy(run.html_url)
-                Button { open(run.html_url) } label: { Image(systemName: "arrow.up.right.square") }.help("Open pipeline in browser")
+                Button { open(run.html_url) } label: { Image(systemName: "arrow.up.right.square") }.help("Browser")
 
             }.padding(12).contentShape(Rectangle()).onTapGesture { togglePipeline(run) }
             if expanded.contains(run.id) {
@@ -278,9 +278,9 @@ struct ManagedCIView: View {
             HStack {
                 Button {
                     toggleJob(job)
-                } label: { Image(systemName: expandedJobs.contains(job.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show steps and failure details")
+                } label: { Image(systemName: expandedJobs.contains(job.id) ? "chevron.down" : "chevron.right") }.buttonStyle(.plain).accessibilityLabel("Show steps and failure details").help(expandedJobs.contains(job.id) ? "Collapse" : "Expand")
                 status(job.conclusion ?? job.status)
-                if let url = job.html_url { copy(url); Button { open(url) } label: { Image(systemName: "arrow.up.right.square") }.help("Open job and full logs in browser") }
+                if let url = job.html_url { copy(url); Button { open(url) } label: { Image(systemName: "arrow.up.right.square") }.help("Browser") }
                 Text(job.name)
                 Spacer()
                 if job.status == "completed" { Button("Rerun") { rerun(job: job.id) }.disabled(model.awaitingRerun) }
@@ -312,7 +312,7 @@ struct ManagedCIView: View {
             .font(TextAppearance.font(.ci, offset: -1)).foregroundStyle(success ? AppTheme.success : failed ? AppTheme.removed : AppTheme.secondary)
     }
     private func copy(_ url: String) -> some View {
-        Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url, forType: .string); copied = url } label: { Image(systemName: copied == url ? "checkmark" : "link") }.help("Copy CI link")
+        Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url, forType: .string); copied = url } label: { Image(systemName: copied == url ? "checkmark" : "link") }.help("Copy")
     }
     private func open(_ value: String) { if let url = URL(string: value) { _ = BrowserLinks.open(url) } }
     private func refreshCI() async {

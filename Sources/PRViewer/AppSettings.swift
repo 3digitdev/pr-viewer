@@ -29,6 +29,23 @@ struct AppSettingsValue: Codable, Equatable {
     var text: [String: TextStyle] = [:]
     var reviewDecision = "APPROVE"
     var commentImmediately = false
+    var tabSize = 2
+    var autoDetectIndentation = false
+    init() {}
+    enum CodingKeys: String, CodingKey { case text, reviewDecision, commentImmediately, tabSize, autoDetectIndentation }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        text = try values.decodeIfPresent([String: TextStyle].self, forKey: .text) ?? [:]
+        reviewDecision = try values.decodeIfPresent(String.self, forKey: .reviewDecision) ?? "APPROVE"
+        commentImmediately = try values.decodeIfPresent(Bool.self, forKey: .commentImmediately) ?? false
+        tabSize = try values.decodeIfPresent(Int.self, forKey: .tabSize) ?? 2
+        autoDetectIndentation = try values.decodeIfPresent(Bool.self, forKey: .autoDetectIndentation) ?? false
+    }
+    var validTabSize: Int { min(8, max(1, tabSize)) }
+    func indentation(for file: ChangedFile?) -> Int {
+        if autoDetectIndentation, let file, let guess = Indentation.guess(lines: file.lines) { return guess }
+        return validTabSize
+    }
     func style(_ area: TextArea) -> TextStyle {
         var style = text[area.rawValue] ?? TextStyle(size: area.defaultSize)
         style.size = style.size.isFinite ? min(26, max(10, style.size)) : area.defaultSize
@@ -101,6 +118,18 @@ private struct GeneralSettings: View {
                     Text("Add to Review").tag(false); Text("Comment Now").tag(true)
                 }
                 Text("These defaults never submit anything automatically.").font(.callout).foregroundStyle(AppTheme.secondary)
+            }
+            SettingsSection("Code indentation") {
+                HStack {
+                    Text("Tab size")
+                    TextField("2", value: Binding(get: { preferences.value.validTabSize }, set: { preferences.value.tabSize = min(8, max(1, $0)) }), format: .number.grouping(.never))
+                        .frame(width: 52).multilineTextAlignment(.trailing)
+                        .accessibilityLabel("Tab size")
+                    Text("spaces").foregroundStyle(AppTheme.secondary)
+                }
+                Toggle("Auto-detect indentation from diffs", isOn: $preferences.value.autoDetectIndentation)
+                Text("Attempt to auto-detect tab size from diffs; fall back to this setting otherwise")
+                    .font(.callout).foregroundStyle(AppTheme.secondary)
             }
             SettingsSection("Default filter") {
                 if context.account.isEmpty || context.repository.isEmpty {

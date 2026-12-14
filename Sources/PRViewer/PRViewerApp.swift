@@ -30,7 +30,7 @@ import SwiftUI
             .task { applyAppearance() }
             .onChange(of: appearance) { _, _ in applyAppearance() } }
             .handlesExternalEvents(matching: ["*"])
-            .windowStyle(.hiddenTitleBar)
+            .windowStyle(.titleBar)
             .defaultSize(width: 1440, height: 900)
             .commands {
                 CommandGroup(after: .appInfo) {

@@ -32,6 +32,8 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 
 @main enum Verification {
     static func main() async throws {
+        try indentationDetectionEditingAndPreferences()
+        suggestionHighlightingPreservesSelectionAndCharacters()
         settingsPersistAndKeepRepositoryDefaultsScoped()
         descriptionDocumentEscapesUntrustedContent()
         try await ciLogsPreserveOutputGroupingAndCacheLifetime()
@@ -136,7 +138,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 91 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 93 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -1599,4 +1601,24 @@ func managementClient() -> GitHubClient {
     FilterPreferences(defaults: defaults).save(filters, account: "reviewer", repository: "owner/repo")
     selection.save("deleted", account: "reviewer", repository: "owner/repo")
     precondition(selection.resolve(account: "reviewer", repository: "owner/repo").0 == filters)
+}
+
+@MainActor func suggestionHighlightingPreservesSelectionAndCharacters() {
+    let source = "def example(value) do\n  value + 1\nend"
+    let editor = NSTextView(frame: NSRect(x: 0, y: 0, width: 600, height: 200))
+    editor.string = source
+    let input = MarkdownTextInput(text: .constant(source), selection: .constant(NSRange(location: 0, length: 0)), disabled: false, codeLanguage: "ex", plainCode: true)
+    for range in [NSRange(location: 0, length: 0), NSRange(location: 4, length: 7), NSRange(location: 24, length: 0)] {
+        editor.setSelectedRange(range)
+        input.styleCode(editor)
+        precondition(editor.string == source)
+        precondition(editor.selectedRange() == range)
+    }
+    editor.setSelectedRange(NSRange(location: 4, length: 0))
+    editor.moveRight(nil); input.styleCode(editor)
+    precondition(editor.selectedRange() == NSRange(location: 5, length: 0))
+    editor.insertText("changed_", replacementRange: editor.selectedRange())
+    input.styleCode(editor)
+    precondition(editor.string.hasPrefix("def echanged_xample"))
+    precondition(editor.selectedRange().location == 13)
 }

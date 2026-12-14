@@ -153,7 +153,7 @@ struct PRFilterEditor: View {
                     TextField("Filter set name", text: $setName).textFieldStyle(AppTextFieldStyle()).accessibilityLabel("Filter set name")
                     Button(selectedSet.isEmpty ? "Save" : "Update") { saveSet() }.disabled(setName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !authorQuery.isEmpty || !reviewerQuery.isEmpty)
                     Button { savedSets.removeAll { $0.id == selectedSet }; selectedSet = ""; setName = ""; persistSets() } label: { Image(systemName: "trash") }
-                        .accessibilityLabel("Delete saved filter set").help("Delete saved filter set").disabled(selectedSet.isEmpty)
+                        .accessibilityLabel("Delete saved filter set").help("Delete").disabled(selectedSet.isEmpty)
                 }
             }
 

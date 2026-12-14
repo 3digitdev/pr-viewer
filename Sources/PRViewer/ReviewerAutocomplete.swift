@@ -84,7 +84,7 @@ struct ReviewerAutocomplete: View {
                 HStack {
                     Label(selectionLabel(value), systemImage: value.contains("/") ? "person.3" : "person")
                     Spacer()
-                    Button { selected.removeAll { $0 == value } } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).accessibilityLabel("Remove " + value)
+                    Button { selected.removeAll { $0 == value } } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).accessibilityLabel("Remove " + value).help("Remove")
                 }.padding(6).background(AppTheme.subtle, in: Capsule())
             }
             TextField("Search", text: $query, prompt: Text(authors ? "name or username" : "name, username, or team")).textFieldStyle(AppTextFieldStyle()).labelsHidden().accessibilityLabel(authors ? "Author search" : "Reviewer search").focused($focused)

@@ -107,7 +107,7 @@ struct PostedCommentEditor: View {
                         do { try await store.changePostedComment(comment, pr: pr, body: text); dismiss() }
                         catch { failure = error.localizedDescription + " Your text is retained here. Check GitHub before retrying an uncertain edit." }
                     }
-                }.buttonStyle(AppButtonStyle(primary: true))
+                }.buttonStyle(AppButtonStyle(primary: true)).formSubmitShortcut()
                     .disabled(store.posting || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text == comment.body)
             }
         }.padding(24).appAppearance().interactiveDismissDisabled(store.posting)

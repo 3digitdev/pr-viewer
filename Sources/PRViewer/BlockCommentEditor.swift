@@ -37,6 +37,7 @@ struct BlockCommentEditor: View {
     @Binding var selection: NSRange
     let disabled: Bool
     let fallbackLanguage: String
+    var indentationSize: Int? = nil
     @State private var blocks: [EditableCommentBlock] = []
     @State private var codeFocus: UUID?
     @State private var proseFocus: UUID?
@@ -62,12 +63,12 @@ struct BlockCommentEditor: View {
                                 Button {
                                     blocks.removeAll { $0.id == block.id }; sync()
                                 } label: { Image(systemName: "xmark").font(.system(size: 10)) }
-                                    .buttonStyle(.plain).help("Remove code block")
+                                    .buttonStyle(.plain).help("Remove")
                             }.padding(10).background(AppTheme.subtle)
                             Divider()
                             MarkdownTextInput(text: binding(block.id), selection: codeSelection(block.id), disabled: disabled,
                                 codeLanguage: language.isEmpty || language == "suggestion" ? fallbackLanguage : language,
-                                plainCode: true, focusRequested: codeFocus == block.id, onExitDown: { exitCode(block.id) })
+                                plainCode: true, focusRequested: codeFocus == block.id, onExitDown: { exitCode(block.id) }, indentationSize: indentationSize)
                                 .frame(height: height(block.text, minimum: 90))
                         }.clipShape(RoundedRectangle(cornerRadius: 6))
                             .overlay(RoundedRectangle(cornerRadius: 6).stroke(AppTheme.border, lineWidth: 0.75))

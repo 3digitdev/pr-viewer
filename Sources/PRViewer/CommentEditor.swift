@@ -6,6 +6,7 @@ struct CommentEditor: View {
     let suggestion: String?
     var codeLanguage = ""
     var disabled = false
+    var indentationSize: Int? = nil
     @State private var tab = "Write"
     @State private var selection = NSRange(location: 0, length: 0)
     var body: some View {
@@ -25,7 +26,7 @@ struct CommentEditor: View {
             }.padding(8).background(AppTheme.subtle)
             Divider()
             if tab == "Write" {
-                BlockCommentEditor(text: $text, selection: $selection, disabled: disabled, fallbackLanguage: codeLanguage)
+                BlockCommentEditor(text: $text, selection: $selection, disabled: disabled, fallbackLanguage: codeLanguage, indentationSize: indentationSize)
             } else {
                 ScrollView {
                     if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -47,7 +48,7 @@ struct CommentEditor: View {
     }
     private func tool(_ label: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: icon).frame(width: 20, height: 22) }
-            .buttonStyle(.plain).help(label).accessibilityLabel(label)
+            .buttonStyle(.plain).help(label == "Code block" ? "Code" : label == "Bulleted list" ? "List" : label).accessibilityLabel(label)
     }
     private func wrap(_ before: String, _ after: String, placeholder: String) {
         let source = text as NSString
@@ -74,6 +75,7 @@ struct MarkdownTextInput: NSViewRepresentable {
     var plainCode = false
     var focusRequested = false
     var onExitDown: (() -> Void)? = nil
+    var indentationSize: Int? = nil
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
@@ -109,12 +111,20 @@ struct MarkdownTextInput: NSViewRepresentable {
     func styleCode(_ editor: NSTextView) {
         guard let storage = editor.textStorage else { return }
         let source = editor.string
+        let highlighted = NSAttributedString(CodeGem.code(source, language: codeLanguage))
+        let range = NSRange(location: 0, length: storage.length)
+        // Attribute-only edits preserve AppKit's caret, selection and undo history.
+        // Replacing the string here moves the caret to the end on every update.
         storage.beginEditing()
-        storage.setAttributedString(NSAttributedString(CodeGem.code(source, language: codeLanguage)))
-        storage.addAttribute(.font, value: NSFont.monospacedSystemFont(ofSize: 13, weight: .regular), range: NSRange(location: 0, length: storage.length))
+        let font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        let paragraph = Indentation.paragraph(font: font, size: indentationSize ?? AppPreferences.shared.value.validTabSize)
+        storage.setAttributes([.font: font, .foregroundColor: NSColor(AppTheme.text), .paragraphStyle: paragraph], range: range)
+        highlighted.enumerateAttributes(in: range) { attributes, span, _ in
+            storage.addAttributes(attributes.filter { $0.key != .font }, range: span)
+        }
         storage.endEditing()
         editor.backgroundColor = NSColor(CodeGem.background)
-        editor.typingAttributes = [.font: NSFont.monospacedSystemFont(ofSize: 13, weight: .regular), .foregroundColor: NSColor(AppTheme.text)]
+        editor.typingAttributes = [.font: font, .foregroundColor: NSColor(AppTheme.text), .paragraphStyle: paragraph]
     }
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: MarkdownTextInput
@@ -122,6 +132,11 @@ struct MarkdownTextInput: NSViewRepresentable {
         var requestedFocus = false
         init(_ parent: MarkdownTextInput) { self.parent = parent }
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            if parent.plainCode && [#selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:))].contains(commandSelector) {
+                guard !parent.disabled else { return true }
+                Indentation.apply(to: textView, size: parent.indentationSize ?? AppPreferences.shared.value.validTabSize, backwards: commandSelector == #selector(NSResponder.insertBacktab(_:)))
+                return true
+            }
             guard parent.plainCode, commandSelector == #selector(NSResponder.moveDown(_:)),
                   textView.selectedRange().length == 0, let exit = parent.onExitDown else { return false }
             let source = textView.string as NSString

@@ -68,6 +68,7 @@ struct ReviewWorkspace: View {
         return counts
     }
     @State private var unified = true
+    @AppStorage("diffHideComments") private var hideComments = false
     @State private var detailTab = "Diff"
     @State private var target: CommentTarget?
     @State private var showReview = false
@@ -120,7 +121,7 @@ struct ReviewWorkspace: View {
                 }
             } label: {
                 Image(systemName: "line.3.horizontal.decrease.circle" + (excludedFileExtensions.isEmpty ? "" : ".fill"))
-            }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Filter file extensions")
+            }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Filter file extensions").help("Extensions")
         }.disabled(isLoadingPR || pr.number == 0)
     }
     var reviewKey: String { FileReviewProgress.key(account: store.account, pr: pr) }
@@ -151,7 +152,7 @@ struct ReviewWorkspace: View {
     }
     private func paneButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: icon).frame(width: 24, height: 24).contentShape(Rectangle()) }
-            .buttonStyle(.plain).foregroundStyle(AppTheme.secondary).help(title).accessibilityLabel(title)
+            .buttonStyle(.plain).foregroundStyle(AppTheme.secondary).help(title.hasPrefix("Hide") ? "Collapse" : "Expand").accessibilityLabel(title)
     }
     private func collapsedPane(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         VStack(spacing: 0) {
@@ -207,17 +208,24 @@ struct ReviewWorkspace: View {
                     Button {
                         selectedPR = nil
                         store.applyFilters(PRFilters(), repository: repository)
-                    } label: { Image(systemName: "arrow.counterclockwise") }
-                    .accessibilityLabel("Reset filters").help("Reset filters")
+                    } label: { Image(systemName: "xmark.circle") }
+                    .accessibilityLabel("Clear filters").help("Clear")
                     .disabled(store.demo || store.posting || (store.filters.isDefault && store.activeFilterSetID == nil))
+                    Button { refreshWorkspace() } label: {
+                        ZStack {
+                            Image(systemName: "arrow.counterclockwise").opacity(store.busy ? 0 : 1)
+                            if store.busy { ProgressView().controlSize(.mini).scaleEffect(0.8) }
+                        }.frame(width: 14, height: 14)
+                    }.accessibilityLabel("Refresh PR list").help("Refresh")
+                        .disabled(store.demo || store.busy || store.posting)
                 }
                 if !store.demo && store.hasSearchResults {
                     HStack {
-                        Button { changePage(store.page - 1) } label: { Image(systemName: "chevron.left") }.help("Previous 50 PRs").disabled(store.page <= 1 || store.busy || store.posting || (query.trimmingCharacters(in: .whitespacesAndNewlines) != store.activeSearchText || store.filters != store.activeFilters))
+                        Button { changePage(store.page - 1) } label: { Image(systemName: "chevron.left") }.help("Previous").disabled(store.page <= 1 || store.busy || store.posting || (query.trimmingCharacters(in: .whitespacesAndNewlines) != store.activeSearchText || store.filters != store.activeFilters))
                         Spacer()
                         Text(store.pageLabel).font(AppTheme.metadataFont).monospacedDigit()
                         Spacer()
-                        Button { changePage(store.page + 1) } label: { Image(systemName: "chevron.right") }.help("Next 50 PRs").disabled(!store.canNextPage || store.busy || store.posting || (query.trimmingCharacters(in: .whitespacesAndNewlines) != store.activeSearchText || store.filters != store.activeFilters))
+                        Button { changePage(store.page + 1) } label: { Image(systemName: "chevron.right") }.help("Next").disabled(!store.canNextPage || store.busy || store.posting || (query.trimmingCharacters(in: .whitespacesAndNewlines) != store.activeSearchText || store.filters != store.activeFilters))
                     }
                     if store.totalResults > 1000 { Text("Only the first 1,000 matches are browsable. Narrow your search for more.").font(AppTheme.smallMetadataFont).foregroundStyle(AppTheme.secondary) }
                 }
@@ -242,7 +250,6 @@ struct ReviewWorkspace: View {
                 }
                 if !store.demo && !store.busy && visiblePRs.isEmpty { Text(store.hasSearchResults ? "No matching pull requests" : "No PRs loaded. Refresh or open a PR.").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary) }
             }.padding().background(AppTheme.surface)
-                .overlay(alignment: .trailing) { Rectangle().fill(AppTheme.divider).frame(width: 1).ignoresSafeArea(.container, edges: .top).allowsHitTesting(false) }
                 .frame(width: sidebarSize)
             } else {
                 collapsedPane("Show PR sidebar", icon: "sidebar.left") { sidebarCollapsed = false }
@@ -292,13 +299,13 @@ struct ReviewWorkspace: View {
                                 } label: {
                                     HStack(spacing: 4) {
                                         FolderStateIcon(open: !collapsedFolders.contains(entry.id))
-                                        Text(entry.name).font(TextAppearance.font(.tree, offset: -1)).foregroundStyle(AppTheme.folder).lineLimit(1)
+                                        Text(entry.name).font(TextAppearance.font(.tree, offset: -1)).foregroundStyle(AppTheme.folder).lineLimit(1).help(entry.id)
                                     }.contentShape(Rectangle())
                                 }.buttonStyle(.plain).accessibilityLabel("Toggle folder " + entry.id)
                             } else {
                                 Image(systemName: isReviewed(entry.id) ? "checkmark.circle.fill" : "doc.text")
                                     .foregroundStyle(isReviewed(entry.id) ? AppTheme.success : AppTheme.secondary)
-                                Text(entry.name).lineLimit(1)
+                                Text(entry.name).lineLimit(1).help(entry.id)
                                 Spacer(minLength: 0)
                                 if let count = commentCounts[entry.id], count > 0 {
                                     HStack(spacing: 3) {
@@ -316,7 +323,7 @@ struct ReviewWorkspace: View {
                                     ReviewEyeIcon(closed: isReviewed(entry.id))
                                         .foregroundStyle(isReviewed(entry.id) ? AppTheme.success : AppTheme.secondary)
                                 }.buttonStyle(.plain).frame(width: 22, height: 24).contentShape(Rectangle())
-                                    .help(isReviewed(entry.id) ? "Mark as unreviewed" : "Mark as reviewed")
+                                    .help(isReviewed(entry.id) ? "Unreview" : "Review")
                                     .accessibilityLabel((isReviewed(entry.id) ? "Mark unreviewed " : "Mark reviewed ") + entry.id)
                             }
                         }.font(TextAppearance.font(.tree))
@@ -333,14 +340,14 @@ struct ReviewWorkspace: View {
                             .contentShape(Rectangle())
                             .background(selectedFile == entry.id ? AppTheme.selected : .clear)
                             .onTapGesture { if !entry.folder { selectedFile = entry.id; detailTab = "Diff"; collapsedDiffs.remove(entry.id); expandedReviewed.insert(entry.id) } }
-                            .id(entry.id).help(entry.id)
+                            .id(entry.id)
                     }
                     }.padding(.horizontal, 8)
                 }.background(AppTheme.surface).focusable(!pr.files.isEmpty).focusEffectDisabled().focused($focus, equals: .files)
                     .onKeyPress(.downArrow) { moveFile(1); return .handled }
                     .onKeyPress(.upArrow) { moveFile(-1); return .handled }
                     .onChange(of: store.commentNavigation?.id) { _, _ in
-                        if let request = store.commentNavigation, request.pr == pr.id { diagramPreview = false; rawMarkdownFiles.insert(request.file); selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
+                        if let request = store.commentNavigation, request.pr == pr.id { hideComments = false; diagramPreview = false; rawMarkdownFiles.insert(request.file); selectedFile = request.file; detailTab = "Diff"; collapsedDiffs.remove(request.file); expandedReviewed.insert(request.file) }
                     }
                     .onAppear { if let selectedFile { proxy.scrollTo(selectedFile) } }
                     .onChange(of: selectedFile) { _, id in
@@ -400,7 +407,7 @@ struct ReviewWorkspace: View {
                         Button {
                             if let url = URL(string: "https://github.com/\(pr.repository)/pull/\(pr.number)") { _ = BrowserLinks.open(url) }
                         } label: { Label("GitHub", systemImage: "arrow.up.right.square") }
-                        .buttonStyle(AppButtonStyle(large: true)).help("Open pull request on GitHub in browser").accessibilityLabel("Open pull request on GitHub in browser").disabled(pr.number == 0)
+                        .buttonStyle(AppButtonStyle(large: true)).help("Browser").accessibilityLabel("Open pull request on GitHub in browser").disabled(pr.number == 0)
                         if let status = store.myReviewLabel(pr) { Label(status, systemImage: store.myReview(pr) == "APPROVED" ? "checkmark.circle.fill" : "text.bubble").foregroundStyle(store.myReview(pr) == "APPROVED" ? AppTheme.success : AppTheme.secondary) }
 if activeView == .mine {
                             ManagedPRControls(model: management, store: store, pr: pr, refresh: refreshManagedPR, prominentMerge: true)
@@ -430,7 +437,7 @@ if activeView == .review {
                             Image(systemName: management.error.isEmpty ? "checkmark.circle" : "exclamationmark.triangle")
                             Text(management.error.isEmpty ? management.notice : management.error).textSelection(.enabled)
                             Spacer()
-                            Button { management.error = ""; management.notice = "" } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help("Dismiss message")
+                            Button { management.error = ""; management.notice = "" } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help("Dismiss")
                         }.font(AppTheme.metadataFont).foregroundStyle(management.error.isEmpty ? AppTheme.secondary : AppTheme.removed).padding(.horizontal, 16).padding(.bottom, 10)
                     }
                 }
@@ -439,6 +446,7 @@ if activeView == .review {
                     AppSegments(title: "PR detail", selection: $detailTab, options: [("Diff", "Diff"), ("Description", "Description"), ("Conversations", "Conversations"), ("CI", "CI")] + ((store.stack(pr)?.members.count ?? 0) > 1 ? [("Stack", "Stack")] : []) + (activeView == .mine ? [("Manage", "Manage")] : [])).frame(maxWidth: activeView == .mine ? 640 : ((store.stack(pr)?.members.count ?? 0) > 1 ? 540 : 450))
                     Spacer(minLength: 0)
                     if detailTab == "Diff" {
+                        Toggle("Hide comments", isOn: $hideComments).toggleStyle(.checkbox).font(AppTheme.metadataFont).fixedSize()
                         AppSegments(title: "Diff view", selection: $unified, options: [("Split", false), ("Unified", true)]).frame(width: 180)
                     }
                 }.padding(.horizontal, 12).padding(.vertical, 8)
@@ -456,10 +464,10 @@ if activeView == .review {
                 } else if detailTab == "Conversations" {
                     ConversationsView(store: store, pr: pr, selectedFile: selectedFile) { path in selectedFile = path; collapsedDiffs.remove(path); expandedReviewed.insert(path); detailTab = "Diff" }
                 } else {
-                if store.loadingThreads.contains(pr.id) {
+                if !hideComments && store.loadingThreads.contains(pr.id) {
                     ProgressView("Loading conversations…").controlSize(.small).padding(8)
                 }
-                if let failure = store.threadErrors[pr.id] {
+                if !hideComments, let failure = store.threadErrors[pr.id] {
                     HStack {
                         Text(failure).font(AppTheme.metadataFont).foregroundStyle(.red)
                         Button("Retry conversations") { Task { await store.loadThreads(pr) } }
@@ -686,7 +694,7 @@ if activeView == .review {
         }) { AccountView(store: store, openRepository: { openRepositoryAfterAccount = true }).appAppearance() }
         .alert("GitHub", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .sheet(item: $target) { target in
-            CommentComposer(target: target, demo: store.demo, suggestion: suggestionSource(target)) { body, posted in
+            CommentComposer(target: target, demo: store.demo, suggestion: suggestionSource(target), indentationSize: AppPreferences.shared.value.indentation(for: pr.files.first { $0.id == target.file })) { body, posted in
                 try await store.add(body, target: target, pr: pr, immediately: posted)
             }.appAppearance()
         }
@@ -824,11 +832,11 @@ if activeView == .review {
             draft.commit != pr.head || !file.lines.contains { $0.kind != .header && (draft.side == "LEFT" ? $0.old : $0.new) == draft.line }
         }
         let revision = threads.map { $0.id + String($0.comments.nodes.count) }.joined(separator: "|") + drafts.map { $0.id.uuidString }.joined(separator: "|")
-        return VirtualDiffView(textStyle: AppPreferences.shared.value.style(.diff), file: file, unified: unified, annotations: annotations,
-            outside: hasOutside ? AnyView(VStack(spacing: 0) {
+        return VirtualDiffView(textStyle: AppPreferences.shared.value.style(.diff), indentationSize: AppPreferences.shared.value.indentation(for: file), file: file, unified: unified, annotations: hideComments ? [:] : annotations,
+            outside: !hideComments && hasOutside ? AnyView(VStack(spacing: 0) {
                 InlineThreadGroup(store: store, pr: pr, file: file, row: nil)
                 InlineDraftGroup(store: store, pr: pr, file: file, row: nil)
-            }.appAppearance()) : nil, fileRevision: pr.id + pr.head, revision: revision,
+            }.appAppearance()) : nil, fileRevision: pr.id + pr.head, revision: revision + "|hideComments=\(hideComments)",
             navigationID: store.commentNavigation.flatMap { $0.pr == pr.id && $0.file == file.id ? $0.id.uuidString : nil } ?? "",
             navigationRow: store.commentNavigation.flatMap { request in
                 guard request.pr == pr.id, request.file == file.id, let thread = threads.first(where: { $0.id == request.thread }) else { return nil }
@@ -838,7 +846,7 @@ if activeView == .review {
                 if !thread.isOutdated, let start = thread.startLine,
                    let line = file.lines.first(where: { $0.kind != .header && (thread.diffSide == "LEFT" ? $0.old : $0.new) == start }) { return line.id }
                 return store.threadAnchor(thread, file: file, pr: pr)
-            }) { target = $0 }
+            }) { hideComments = false; target = $0 }
             .overlay {
                 if file.lines.isEmpty { Text("No patch available. This file may be binary, too large, or not loaded yet.").foregroundStyle(AppTheme.secondary).padding() }
             }
@@ -912,7 +920,7 @@ if activeView == .review {
         HStack(spacing: 8) {
             Button { target = .init(file: file.id, line: (side == "LEFT" ? line.old : line.new) ?? 1, side: side) } label: {
                 Image(systemName: "plus.circle").foregroundStyle(AppTheme.secondary)
-            }.buttonStyle(.plain).help("Add inline comment").disabled(line.kind == .header || (side == "LEFT" ? line.old : line.new) == nil)
+            }.buttonStyle(.plain).help("Comment").disabled(line.kind == .header || (side == "LEFT" ? line.old : line.new) == nil)
             Text((side == "LEFT" ? line.old : line.new).map(String.init) ?? "")
                 .foregroundStyle(CodeGem.gutter).frame(width: 30, height: 22, alignment: .trailing)
                 .contentShape(Rectangle())
@@ -972,6 +980,7 @@ struct AccountView: View {
                     Text(cliStatus).font(.headline)
                     Spacer()
                     Button { Task { await checkCLI() } } label: { Image(systemName: "arrow.clockwise") }
+                        .help("Refresh").accessibilityLabel("Check GitHub CLI sign-in")
                         .disabled(checkingCLI)
                 }
                 if cliLogin != nil {
@@ -1042,6 +1051,7 @@ struct CommentComposer: View {
     let target: CommentTarget
     let demo: Bool
     let suggestion: String?
+    var indentationSize: Int? = nil
     let save: (String, Bool) async throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var bodyText = ""
@@ -1053,7 +1063,7 @@ struct CommentComposer: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Add inline comment").font(AppTheme.font(21, weight: .semibold))
             Text("\(target.file) • \(target.side == "LEFT" ? "original" : "modified") line\(target.startLine.map { "s \($0)–" } ?? " ")\(target.line)").font(AppTheme.metadataFont).foregroundStyle(AppTheme.secondary)
-            CommentEditor(text: $bodyText, suggestion: suggestion, codeLanguage: (target.file as NSString).pathExtension, disabled: busy || savedAfterFailure).frame(width: 640)
+            CommentEditor(text: $bodyText, suggestion: suggestion, codeLanguage: (target.file as NSString).pathExtension, disabled: busy || savedAfterFailure, indentationSize: indentationSize).frame(width: 640)
             if !failure.isEmpty { Text(failure).foregroundStyle(.red).frame(width: 520, alignment: .leading) }
             HStack {
                 Button(savedAfterFailure ? "Close" : "Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
@@ -1061,7 +1071,7 @@ struct CommentComposer: View {
                 if busy { ProgressView().controlSize(.small) }
                 let immediately = AppPreferences.shared.value.commentImmediately
                 Button(immediately ? "Add to Review" : "Comment Now") { submit(!immediately) }.disabled(empty || busy || savedAfterFailure)
-                Button(immediately ? "Comment Now" : "Add to Review") { submit(immediately) }.buttonStyle(AppButtonStyle(primary: true)).disabled(empty || busy || savedAfterFailure)
+                Button(immediately ? "Comment Now" : "Add to Review") { submit(immediately) }.buttonStyle(AppButtonStyle(primary: true)).formSubmitShortcut().disabled(empty || busy || savedAfterFailure)
             }
         }.padding(24).appAppearance().interactiveDismissDisabled(busy)
     }
@@ -1112,7 +1122,7 @@ struct ReviewComposer: View {
                             summary = ""; dismiss()
                         } catch { Diagnostics.shared.record(error.localizedDescription); failure = error.localizedDescription + " Drafts retained. Check GitHub before retrying an uncertain submission." }
                     }
-                }.buttonStyle(AppButtonStyle(primary: true)).disabled(!valid || store.posting)
+                }.buttonStyle(AppButtonStyle(primary: true)).formSubmitShortcut().disabled(!valid || store.posting)
             }
         }.padding(24).appAppearance().interactiveDismissDisabled(store.posting)
             .onAppear { summary = UserDefaults.standard.string(forKey: summaryKey) ?? "" }

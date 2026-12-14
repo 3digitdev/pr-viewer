@@ -202,7 +202,7 @@ struct ThreadReplyComposer: View {
                         do { try await store.reply(text, thread: thread, pr: pr); UserDefaults.standard.removeObject(forKey: key); text = ""; dismiss() }
                         catch { Diagnostics.shared.record(error.localizedDescription); failure = error.localizedDescription + " Text retained. Check GitHub before retrying an uncertain submission." }
                     }
-                }.buttonStyle(AppButtonStyle(primary: true)).disabled(store.posting || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }.buttonStyle(AppButtonStyle(primary: true)).formSubmitShortcut().disabled(store.posting || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }.padding(24).interactiveDismissDisabled(store.posting)
             .onAppear { store.replyEditorCount += 1; text = UserDefaults.standard.string(forKey: key) ?? "" }
@@ -265,9 +265,9 @@ struct ReviewThreadCard: View {
                 }
                 HStack(spacing: 4) {
                     Button { moveComment(-1) } label: { Image(systemName: "chevron.up") }
-                        .disabled(neighbor(-1) == nil).help("Previous comment").accessibilityLabel("Previous comment")
+                        .disabled(neighbor(-1) == nil).help("Previous").accessibilityLabel("Previous comment")
                     Button { moveComment(1) } label: { Image(systemName: "chevron.down") }
-                        .disabled(neighbor(1) == nil).help("Next comment").accessibilityLabel("Next comment")
+                        .disabled(neighbor(1) == nil).help("Next").accessibilityLabel("Next comment")
                 }
             }.font(AppTheme.metadataFont)
                             HStack {
