@@ -4,26 +4,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.23.0</title>
-            <pubDate>Fri, 11 Dec 2026 09:30:20 -0600</pubDate>
+            <title>0.24.0</title>
+            <pubDate>Mon, 14 Dec 2026 09:38:28 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261211.1</sparkle:version>
-            <sparkle:shortVersionString>0.23.0</sparkle:shortVersionString>
+            <sparkle:version>20261214.1</sparkle:version>
+            <sparkle:shortVersionString>0.24.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[Have ideas for other settings you’d like to see? Please reach out or [open an issue](https://github.com/3digitdev/pr-viewer/issues) and tell us what would help.
-
-- Open the new Settings window with **⌘,**, styled to match the app.
-- Adjust fonts and sizes separately for descriptions, diffs, the file tree, PR lists, CI, and stacks. PR descriptions now default to 15pt, up from 13pt.
-- Find application appearance and imported syntax colors together in Settings → Appearance.
-- Choose a default Finish Review decision and whether the primary comment button adds to a review or comments immediately.
-- Choose a default saved filter for each account and repository, or keep the last used filter.
-- Settings save automatically and include reset controls.
+            <description sparkle:format="markdown"><![CDATA[- Add **Hide comments** beside Split/Unified. Jumping to a comment reveals its thread again.
+- Fix cursor placement and arrow-key editing inside suggested changes.
+- Default code indentation to **2 spaces**, with a numeric size setting and optional auto-detection from each file’s diff. Add Tab/Shift-Tab indentation in comment code blocks.
+- Use **⌘Enter** for the primary action in comment, reply, edit, and review forms.
+- Give Clear Filters a distinct icon and add a refresh button beside it. Add short tooltips to icon-only controls.
+- Restore the native macOS title bar and double-click window zoom.
+- Remove the duplicate separator between the PR list and file tree.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.23.0/PR.Viewer.zip" length="7746585" type="application/octet-stream" sparkle:edSignature="17Cmd+JEkRgKU7vY/qs30Rm+PV1M4woIgwbKyo60Ply85AfV6yykntw/YAHHfiARjihxTmozQdRpsGux+3GPCg=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.24.0/PR.Viewer.zip" length="7776340" type="application/octet-stream" sparkle:edSignature="e5PGvFci5vzz1xcZlyqqGQfxYuJUj/hos1X5fAVSkhbT547QOLyQhEzwkHLPdALBLZxJWHCGFYPlJQCIl+DfCg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: igvyZ12GbJc+s54xo+LDyYrhT7CKb1sfcdDiMhNpGw/Pt8YvG15OdpUC8l8wOBmpjJmTeGFjQ4tGKh2OgXntBA==
-length: 2030
+edSignature: cRGUogwhnydmpVQV1rMB+hbCX0JGA4eoUMqzfe8hXfSBXzPHVcSsrRr0ejMRH7/0Vmz5MtRvcGERcAAQvCQGDQ==
+length: 1950
 -->
