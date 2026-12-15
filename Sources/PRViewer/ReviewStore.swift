@@ -24,6 +24,7 @@ import SwiftUI
     @ObservationIgnored private var preparedPRFiles: [String: [ChangedFile]] = [:]
     var loadingPRs: [String: UUID] = [:]
     let jobLogs = CIJobLogs()
+    let stackPreloader = StackPRPreloader()
     let repositoryRefresh = RepositoryRefreshCoordinator()
     let repositoryBranches = RepositoryBranches()
     private(set) var connectionID = UUID()
@@ -37,8 +38,8 @@ import SwiftUI
     var myReviewDates: [String: Date] = [:]
     var stackCommentCache: [String: (comments: [StackIssueComment], loadedAt: Date)] = [:]
     private func recentPR(_ reference: PullRequest) -> PullRequest? {
-        guard let cached = recentPRs[account + "|" + reference.id], Date().timeIntervalSince(cached.loadedAt) < 60 else { return nil }
-        return cached.pr
+        if let cached = recentPRs[account + "|" + reference.id], Date().timeIntervalSince(cached.loadedAt) < 60 { return cached.pr }
+        return stackPreloader.cached(reference)
     }
     var threadExpansion: [String: Bool] = [:]
     var loadingThreads = Set<String>()
@@ -183,8 +184,10 @@ import SwiftUI
             if answer == .alertThirdButtonReturn { return false }
             if answer == .alertSecondButtonReturn { clearDrafts(prID: old) }
         }
+        stackPreloader.retarget(next)
         clearDetailData()
         activeDetailID = next
+        if let next, let reference = stackPreloader.reference(next) { restorePreloadedStack(reference) }
         return true
     }
     private func clearDetailData() {
@@ -203,10 +206,12 @@ import SwiftUI
         filteredLists.removeAll()
         comments.removeAll { $0.posted }
         URLCache.shared.removeAllCachedResponses()
-        CodeGem.clearCache()
+        if stackPreloader.allowed.isEmpty { CodeGem.clearCache() }
+        else { CodeGem.retainCache(for: stackPreloader.files) }
     }
     // A new connection must not inherit data or in-flight results from the old account.
     func resetConnectionState() {
+        stackPreloader.clear()
         repositoryRefresh.clear()
         repositoryBranches.clear()
         generation += 1; connectionID = UUID(); activeDetailID = nil
@@ -364,33 +369,36 @@ import SwiftUI
             if listRequest == request && version == generation && !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
-    func load(_ reference: PullRequest) async throws -> PullRequest {
+    func load(_ reference: PullRequest, background: Bool = false) async throws -> PullRequest {
         let epoch = detailEpoch
         let request = UUID()
-        loadingPRs[reference.id] = request
-        defer { if loadingPRs[reference.id] == request { loadingPRs.removeValue(forKey: reference.id) } }
+        let connection = connectionID
+        if !background { loadingPRs[reference.id] = request }
+        defer { if !background && loadingPRs[reference.id] == request { loadingPRs.removeValue(forKey: reference.id) } }
+        func valid() -> Bool { connectionID == connection && !Task.isCancelled && (background || (epoch == detailEpoch && loadingPRs[reference.id] == request)) }
 
         let started = Date()
         let api = client
         async let detail: APIPull = api.request("/repos/\(reference.repository)/pulls/\(reference.number)")
         async let changed: [APIFile] = api.all("/repos/\(reference.repository)/pulls/\(reference.number)/files")
         let (pull, files) = try await (detail, changed)
-        guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
+        guard valid() else { throw CancellationError() }
         // Discover the stack alongside file preparation, but keep the PR loading
         // until both complete so navigation never appears after the diff is ready.
         let stackReference = PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested, files: [], head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body)
-        async let stack: () = loadStack(stackReference)
+        @Sendable func discoverStack() async { if !background { await loadStack(stackReference) } }
+        async let stack: () = discoverStack()
         let metadataTime = Date().timeIntervalSince(started)
         let preparedKey = account + "|" + reference.id + "|" + pull.head.sha + "|" + pull.base.sha
         if let cached = preparedPRFiles[preparedKey] {
             await stack
-            guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
+            guard valid() else { throw CancellationError() }
             Diagnostics.shared.record("PERF PR \(reference.id): prepared cache hit, \(Int(metadataTime * 1000)) ms", level: "PERF")
             return PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested, files: cached, head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body, additions: pull.additions, deletions: pull.deletions, createdAt: pull.created_at, closedAt: pull.closed_at)
         }
         // GitHub PR patches compare the merge base, not necessarily the base branch tip.
         let comparison: APIComparison? = try? await api.request("/repos/\(reference.repository)/compare/\(pull.base.sha)...\(pull.head.sha)")
-        guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
+        guard valid() else { throw CancellationError() }
         let baseSHA = comparison?.merge_base_commit.sha
         let local = localRepository?.name.lowercased() == reference.repository.lowercased() ? localRepository : nil
         let loaded = await withTaskGroup(of: (Int, ChangedFile, Bool).self) { group in
@@ -409,7 +417,7 @@ import SwiftUI
                 }
             }
             var next = 0
-            while next < min(4, files.count) { enqueue(next); next += 1 }
+            while next < min(background ? 1 : 4, files.count) { enqueue(next); next += 1 }
             var result: [(Int, ChangedFile, Bool)] = []
             while let item = await group.next() {
                 if Task.isCancelled { group.cancelAll(); break }
@@ -421,9 +429,9 @@ import SwiftUI
         let changedFiles = loaded.map { $0.1 }
         // Warm every file before publishing the PR, so tree navigation does no parsing.
         for file in changedFiles {
-            guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
-            await CodeGem.warm(file, side: "LEFT")
-            await CodeGem.warm(file, side: "RIGHT")
+            guard valid() else { throw CancellationError() }
+            await CodeGem.warm(file, side: "LEFT", priority: background ? .utility : .userInitiated)
+            await CodeGem.warm(file, side: "RIGHT", priority: background ? .utility : .userInitiated)
             await Task.yield()
         }
         func size(_ files: [ChangedFile]) -> Int {
@@ -436,10 +444,12 @@ import SwiftUI
             return total
         }
         await stack
-        guard epoch == detailEpoch, loadingPRs[reference.id] == request, !Task.isCancelled else { throw CancellationError() }
+        guard valid() else { throw CancellationError() }
         let newBytes = size(changedFiles)
-        if preparedPRFiles.count >= 8 || preparedPRFiles.values.reduce(0, { $0 + size($1) }) + newBytes > 64_000_000 { preparedPRFiles.removeAll() }
-        if newBytes <= 64_000_000 { preparedPRFiles[preparedKey] = changedFiles }
+        if !background {
+            if preparedPRFiles.count >= 8 || preparedPRFiles.values.reduce(0, { $0 + size($1) }) + newBytes > 64_000_000 { preparedPRFiles.removeAll() }
+            if newBytes <= 64_000_000 { preparedPRFiles[preparedKey] = changedFiles }
+        }
         Diagnostics.shared.record("PERF PR \(reference.id): metadata \(Int(metadataTime * 1000)) ms, total prepared \(Int(Date().timeIntervalSince(started) * 1000)) ms, \(changedFiles.count) files", level: "PERF")
         return PullRequest(number: pull.number, repository: reference.repository, title: pull.title, author: pull.user.login, requested: reference.requested,
             files: changedFiles, head: pull.head.sha, base: pull.base.ref, state: pull.state, descriptionText: pull.body, additions: pull.additions, deletions: pull.deletions, createdAt: pull.created_at, closedAt: pull.closed_at)
@@ -449,11 +459,13 @@ import SwiftUI
         guard transitionDetail(to: reference.id) else { return false }
         if !demo { PRLinkScope.remember(reference.repository) }
         openedPR = recentPR(reference) ?? reference
+        if stackPreloader.cached(reference) != nil { Diagnostics.shared.record("PERF stack cache hit \(reference.id)", level: "PERF") }
         if !demo && recentPR(reference) == nil { loadingPRs[reference.id] = UUID() }
         return true
     }
     func select(_ id: String, force: Bool = false) async {
         guard !demo else { return }
+        if force { stackPreloader.clear() }
         if !force && openedPR?.id == id && loadingPRs[id] == nil && recentPR(openedPR!) != nil { return }
         guard let ref = (openedPR?.id == id ? openedPR : nil) ?? pulls.first(where: { $0.id == id }) else { return }
         let version = generation, epoch = detailEpoch
@@ -461,13 +473,21 @@ import SwiftUI
             let loaded: PullRequest
             if !force, let cached = recentPR(ref) { loaded = cached }
             else {
-                loaded = try await load(ref)
+                if !force, let pending = stackPreloader.pending(id) {
+                    Diagnostics.shared.record("PERF stack preload promoted \(id)", level: "PERF")
+                    let marker = loadingPRs[id]
+                    do { loaded = try await pending.value; guard loadingPRs[id] == marker else { return } }
+                    catch { guard epoch == detailEpoch, !Task.isCancelled, loadingPRs[id] == marker else { return }; loaded = try await load(ref) }
+                } else { loaded = try await load(ref) }
                 guard version == generation, epoch == detailEpoch else { return }
                 if recentPRs.count >= 8 { recentPRs.removeAll() }
                 recentPRs[account + "|" + id] = (loaded, Date())
             }
             guard version == generation, epoch == detailEpoch else { return }
+            loadingPRs.removeValue(forKey: id)
             PRLinkScope.remember(loaded.repository)
+            restorePreloadedStack(loaded)
+            if let snapshot = stack(loaded) { preloadStack(loaded, snapshot: snapshot, loaded: true) }
             if openedPR?.id == id { openedPR = loaded }
             if let index = pulls.firstIndex(where: { $0.id == id }) { pulls[index] = loaded }
         } catch { if epoch == detailEpoch && !Task.isCancelled { self.error = error.localizedDescription } }

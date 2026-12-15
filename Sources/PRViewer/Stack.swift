@@ -23,7 +23,7 @@ struct StackPR: Decodable, Identifiable, Sendable {
         let nodes: [Node]
     }
     let number: Int; let title: String; let state: String; let isDraft: Bool
-    let reviewDecision: String?; let headRefOid: String
+    var reviewDecision: String?; let headRefOid: String
     let comments: Count; let reviewThreads: Threads; let commits: Commits
     var additions: Int? = nil; var deletions: Int? = nil; var changedFiles: Int? = nil
     var createdAt: String? = nil; var headRefName: String? = nil; var baseRefName: String? = nil
@@ -168,8 +168,10 @@ extension ReviewStore {
             let members = numbers.count > 1 ? try await client.stackMembers(repository: pr.repository, numbers: numbers) : []
             let snapshot = StackSnapshot(members: members, source: source, loadedAt: Date())
             guard account.lowercased() == accountScope, epoch == detailEpoch else { return }
+            for member in members { setReviewDecision(member.reviewDecision, for: member.pull(repository: pr.repository)) }
             stackCache[key] = snapshot
             for member in members { stackCache[stackKey(member.pull(repository: pr.repository))] = snapshot }
+            preloadStack(pr, snapshot: snapshot)
         } catch {
             guard account.lowercased() == accountScope, epoch == detailEpoch else { return }
             stackErrors[key] = error.localizedDescription

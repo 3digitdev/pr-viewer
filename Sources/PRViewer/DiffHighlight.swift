@@ -36,14 +36,22 @@ import AppKit
     }
     private static var cache: [CacheKey: [Int: AttributedString]] = [:]
     static func clearCache() { cache.removeAll() }
+    static func discardCache(for files: [ChangedFile]) {
+        let revisions = Set(files.map(\.syntaxRevision))
+        cache = cache.filter { !revisions.contains($0.key.revision) }
+    }
+    static func retainCache(for files: [ChangedFile]) {
+        let revisions = Set(files.map(\.syntaxRevision))
+        cache = cache.filter { revisions.contains($0.key.revision) }
+    }
     private static var syntaxSnapshot: [String: [String: String]] {
         (style["syntax"] as? [String: [String: Any]] ?? [:]).mapValues { $0.compactMapValues { $0 as? String } }
     }
-    static func warm(_ file: ChangedFile, side: String) async {
+    static func warm(_ file: ChangedFile, side: String, priority: TaskPriority = .userInitiated) async {
         let key = CacheKey(revision: file.syntaxRevision, side: side, dark: isDark, theme: EditorSyntaxTheme.revision)
         guard cache[key] == nil, !Task.isCancelled else { return }
         let dark = isDark, foreground = style["editor.foreground"] as? String, syntax = syntaxSnapshot
-        let task = Task.detached(priority: .userInitiated) { render(file, side: side, dark: dark, foreground: foreground, syntax: syntax) }
+        let task = Task.detached(priority: priority) { render(file, side: side, dark: dark, foreground: foreground, syntax: syntax) }
         let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
         guard !Task.isCancelled, key.dark == isDark, key.theme == EditorSyntaxTheme.revision else { return }
         if cache.count > 1000 { cache.removeAll() }

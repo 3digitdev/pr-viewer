@@ -56,7 +56,33 @@ extension ReviewStore {
         do {
             let result: PRReviewDecision = try await client.graph("query($owner:String!,$name:String!,$number:Int!) { repository(owner:$owner,name:$name) { pullRequest(number:$number) { reviewDecision } } }", variables: ["owner": String(parts[0]), "name": String(parts[1]), "number": pr.number])
             guard epoch == detailEpoch, !Task.isCancelled else { return }
-            reviewDecisions[key] = result.repository?.pullRequest?.reviewDecision
+            guard stackKey(pr) == key else { return }
+            setReviewDecision(result.repository?.pullRequest?.reviewDecision, for: pr)
         } catch { Diagnostics.shared.record("PR review status: " + error.localizedDescription) }
+    }
+}
+
+extension ReviewStore {
+    // A review decision is shared by the header, every cached stack, and the
+    // navigation preloader. Never leave an older copy behind after submission.
+    func setReviewDecision(_ decision: String?, for pr: PullRequest) {
+        reviewDecisions[stackKey(pr)] = decision
+        let scope = account.lowercased() + "|" + pr.repository.lowercased() + "#"
+        for key in Array(stackCache.keys) where key.hasPrefix(scope) {
+            guard let snapshot = stackCache[key] else { continue }
+            stackCache[key] = snapshot.updatingReview(number: pr.number, decision: decision)
+        }
+        stackPreloader.updateReview(pr, decision: decision)
+    }
+}
+extension StackSnapshot {
+    func updatingReview(number: Int, decision: String?) -> StackSnapshot {
+        let updated = members.map { member in
+            var member = member
+            if member.number == number { member.reviewDecision = decision }
+            return member
+        }
+        // Updating a status must not extend the lifetime of cached diff data.
+        return StackSnapshot(members: updated, source: source, loadedAt: loadedAt)
     }
 }
