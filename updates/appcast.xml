@@ -4,20 +4,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.24.1</title>
-            <pubDate>Tue, 15 Dec 2026 12:51:30 -0600</pubDate>
+            <title>0.25.0</title>
+            <pubDate>Tue, 15 Dec 2026 13:43:25 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261215.1</sparkle:version>
-            <sparkle:shortVersionString>0.24.1</sparkle:shortVersionString>
+            <sparkle:version>20261215.2</sparkle:version>
+            <sparkle:shortVersionString>0.25.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[- Fix stale review status in stack cards after submitting a review or refreshing the stack. Keep the PR header and cached stack status synchronized.
-- Preload the PR immediately above and below the current PR in a stack without delaying the current PR. Keep the cache bounded as you navigate up and down.
+            <description sparkle:format="markdown"><![CDATA[- Preview images and play linked videos directly in PR descriptions, including private GitHub attachments. Browser links remain available for each preview.
+- Fix Settings content scrolling behind the tab bar.
+- Recognize `.test.ts` files and filenames ending in `_test` with any extension as test files.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.24.1/PR.Viewer.zip" length="7812787" type="application/octet-stream" sparkle:edSignature="fafw+Teucxhp5gxA+MvW/IMEeQ8CAjiqJA5H6IPNnIj0M1/Bu8FqdbDl2QYO2WfuzewXMUnKYr96xt1KRo3nBw=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.25.0/PR.Viewer.zip" length="7832983" type="application/octet-stream" sparkle:edSignature="GmAnwg0RHMOm+/Fui5aydx6BDqqXmBWWstrkXAGQEqaIKvdCggjWyISvT1uXTtP1z6eRoKkGkC/It/porTcvCQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6szlL8EZEuBQcFwKHoI3+PCjlSBuedioRvCL/yBGtVloj6iK9v6Rob0THGnnljGew3cajPvZNdtX8CCw6F61Cg==
-length: 1577
+edSignature: NTL5lKcL2EazkWzxcwdnYFRJBK6rUL3mDajlNRZl8HvIJjlyag/RyKbv9TwsZ03bx+jBNRdm6YXhBKY2eNkyCg==
+length: 1576
 -->
