@@ -95,10 +95,10 @@ struct DefaultFilterPreferences {
 struct AppSettingsView: View {
     var body: some View {
         TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            TypographySettings().tabItem { Label("Fonts", systemImage: "textformat.size") }
-            AppearanceSettings().tabItem { Label("Appearance", systemImage: "circle.lefthalf.filled") }
-            LinkRoutingSettings().tabItem { Label("Links", systemImage: "link") }
+            GeneralSettings().clipped().tabItem { Label("General", systemImage: "gearshape") }
+            TypographySettings().clipped().tabItem { Label("Fonts", systemImage: "textformat.size") }
+            AppearanceSettings().clipped().tabItem { Label("Appearance", systemImage: "circle.lefthalf.filled") }
+            LinkRoutingSettings().clipped().tabItem { Label("Links", systemImage: "link") }
         }.frame(width: 650, height: 560).background(AppTheme.surface).appAppearance()
             .background(SettingsWindowSurface())
     }
@@ -217,6 +217,6 @@ private struct SettingsWindowSurface: NSViewRepresentable {
     func updateNSView(_ view: SurfaceView, context: Context) { view.apply() }
     final class SurfaceView: NSView {
         override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); apply() }
-        func apply() { window?.backgroundColor = NSColor(AppTheme.surface); window?.titlebarAppearsTransparent = true }
+        func apply() { window?.backgroundColor = NSColor(AppTheme.surface); window?.titlebarAppearsTransparent = false }
     }
 }

@@ -59,7 +59,10 @@ struct FileReviewProgress: Codable {
         return following.first { !contains($0, key: key) }
     }
     static func testFiles(in paths: [String]) -> [String] {
-        paths.filter { $0.hasSuffix("_test.ex") || $0.hasSuffix("_test.exs") }
+        paths.filter { path in
+            let filename = (path as NSString).lastPathComponent
+            return (filename as NSString).deletingPathExtension.hasSuffix("_test") || filename.hasSuffix(".test.ts")
+        }
     }
     mutating func toggleTests(in paths: [String], key: String) {
         let tests = Self.testFiles(in: paths)

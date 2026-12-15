@@ -63,11 +63,12 @@ extension GitHubClient {
     }
 }
 struct PRDescriptionView: View {
+    let client: GitHubClient
     let pr: PullRequest
     var body: some View {
         GeometryReader { geometry in
             if let description = pr.descriptionText, !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                SelectableDescription(source: description)
+                SelectableDescription(source: description, client: client)
             } else {
                 Text("No description provided").foregroundStyle(AppTheme.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             }

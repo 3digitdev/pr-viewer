@@ -453,7 +453,7 @@ if activeView == .review {
                 if isLoadingPR {
                     ProgressView("Loading PR…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if detailTab == "Description" {
-                    PRDescriptionView(pr: pr)
+                    PRDescriptionView(client: store.client, pr: pr)
                 } else if detailTab == "Stack" {
                     StackView(store: store, pr: pr) { number, tab in openStackPR(number, tab: tab) }.font(TextAppearance.font(.stack))
                 } else if detailTab == "Manage", activeView == .mine {

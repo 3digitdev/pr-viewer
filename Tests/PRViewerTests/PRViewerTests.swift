@@ -32,6 +32,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
 
 @main enum Verification {
     static func main() async throws {
+        try await privateDescriptionAttachmentsUseSignedURLs()
         try await stackPreloadingRollsWithoutBlockingAndRejectsLateResults()
         try indentationDetectionEditingAndPreferences()
         suggestionHighlightingPreservesSelectionAndCharacters()
@@ -139,7 +140,7 @@ func draftPersistenceRetainsAccountCommitAndSide() throws {
         precondition(CachedPR.matches(cached, text: ""))
         precondition(!CachedPR.matches(cached, text: "999"))
         precondition(!CachedPR.matches(cached, text: "Fix", authors: ["bob"]))
-        print("PASS: 94 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
+        print("PASS: 95 checks — patch mapping, unavailable patches, PR identity, draft persistence, API request/decoding, authentication errors, remote parsing, command input/failure, thread/reply pagination, GraphQL errors, reply/resolve mutations, permission denial, 50-result pages, search reset/error handling, inline thread anchoring, Markdown code/details/tables/links/lists, navigation boundaries, filter validation/query/persistence, reviewer completion/search, directory pagination/local matching, selection modes, user-team union")
     }
 }
 
@@ -955,7 +956,7 @@ func savedFilterMatchingIgnoresCaseAndOrder() {
 @MainActor func descriptionInlineTextUsesAvailableWidth() {
     var pr = PullRequest(number: 1, repository: "owner/repo", title: "PR", author: "alice", requested: false, files: [])
     pr.descriptionText = "A long paragraph with `inline code` and enough words to verify that its text container uses the entire description width.\n\nAnother paragraph."
-    let host = NSHostingView(rootView: PRDescriptionView(pr: pr))
+    let host = NSHostingView(rootView: PRDescriptionView(client: GitHubClient(token: ""), pr: pr))
     host.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
     host.layoutSubtreeIfNeeded()
     func texts(_ view: NSView) -> [WKWebView] { (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(texts) }
@@ -1568,6 +1569,19 @@ func managementClient() -> GitHubClient {
     precondition(!html.contains("</code><script>alert(1)</script>"))
     precondition(html.contains("&lt;/code&gt;"))
     precondition(!DescriptionDocument.inline("[bad](javascript:alert)").contains("href="))
+    let image = DescriptionDocument.inline("Before ![Screenshot](https://example.com/image.png) after")
+    precondition(image.contains("<img loading=\"lazy\"") && image.contains("alt=\"Screenshot\""))
+    precondition(image.contains("Before ") && image.contains(" after"))
+    for source in ["https://example.com/demo.mp4", "[Watch demo](https://example.com/demo.webm)"] {
+        let video = DescriptionDocument.inline(source)
+        precondition(video.contains("<video controls playsinline preload=\"metadata\""))
+        precondition(video.contains("Open media in browser"))
+    }
+    precondition(DescriptionDocument.inline("https://github.com/user-attachments/assets/abc").contains("data-video-fallback"))
+    precondition(!DescriptionDocument.inline("`https://example.com/demo.mp4`").contains("<video"))
+    precondition(!DescriptionDocument.inline("![Bad](file:///tmp/private.png)").contains("<img"))
+    precondition(DescriptionDocument.inline("**before https://example.com/demo.mp4 after**").contains("<strong>"))
+    precondition(DescriptionDocument.html("https://example.com/demo.mp4", dark: true).contains("media-src https: http:"))
 }
 
 @MainActor func settingsPersistAndKeepRepositoryDefaultsScoped() {
