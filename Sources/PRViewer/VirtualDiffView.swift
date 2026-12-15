@@ -67,11 +67,7 @@ struct VirtualDiffView: NSViewRepresentable {
                 func convert(_ values: [Int: AttributedString]) -> [Int: NSAttributedString] {
                     values.mapValues { attributed in
                         let result = NSMutableAttributedString(attributedString: NSAttributedString(attributed))
-                        result.enumerateAttribute(.font, in: NSRange(location: 0, length: result.length)) { attr, span, _ in
-                            let traits = (attr as? NSFont)?.fontDescriptor.symbolicTraits ?? []
-                            let styled = NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(traits), size: value.textStyle.size) ?? font
-                            result.addAttribute(.font, value: styled, range: span)
-                        }
+                        result.addAttribute(.font, value: font, range: NSRange(location: 0, length: result.length))
                         result.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: result.length))
                         return result
                     }

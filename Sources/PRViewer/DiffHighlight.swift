@@ -92,7 +92,6 @@ import AppKit
             for token in defaults.keys {
                 if let hex = syntax[token]?["color"] { resolvedColors[token] = color(hex) }
             }
-            let italicFont = NSFont(descriptor: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular).fontDescriptor.withSymbolicTraits(.italic), size: 12) ?? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
             text.beginEditing()
             // Earlier lexical categories own their spans, so keywords inside strings/comments stay untouched.
             var occupied = [Bool](repeating: false, count: text.length)
@@ -107,7 +106,9 @@ import AppKit
                     let token = category == "lexical" ? ((matched.hasPrefix("#") || matched.hasPrefix("//") || matched.hasPrefix("/*") || matched.hasPrefix("--")) ? "comment" : "string") : category
                     text.addAttribute(.foregroundColor, value: resolvedColors[token]!, range: match.range)
                     if syntax[token]?["font_style"] == "italic" {
-                        text.addAttribute(.font, value: italicFont, range: match.range)
+                        // Background highlighting carries only a numeric style. AppKit
+                        // fonts are created and used by the main-actor renderer.
+                        text.addAttribute(.obliqueness, value: 0.2, range: match.range)
                     }
                 }
             }
