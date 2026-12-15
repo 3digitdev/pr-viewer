@@ -4,21 +4,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>PR Viewer</title>
         <item>
-            <title>0.25.0</title>
-            <pubDate>Tue, 15 Dec 2026 13:43:25 -0600</pubDate>
+            <title>0.25.1</title>
+            <pubDate>Tue, 15 Dec 2026 13:49:45 -0600</pubDate>
             <link>https://github.com/3digitdev/pr-viewer</link>
-            <sparkle:version>20261215.2</sparkle:version>
-            <sparkle:shortVersionString>0.25.0</sparkle:shortVersionString>
+            <sparkle:version>20261215.3</sparkle:version>
+            <sparkle:shortVersionString>0.25.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[- Preview images and play linked videos directly in PR descriptions, including private GitHub attachments. Browser links remain available for each preview.
-- Fix Settings content scrolling behind the tab bar.
-- Recognize `.test.ts` files and filenames ending in `_test` with any extension as test files.
+            <description sparkle:format="markdown"><![CDATA[- Address a crash when switching between stacked PRs by keeping AppKit font creation out of background syntax highlighting. Preserve italic syntax styling and background preloading.
 ]]></description>
-            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.25.0/PR.Viewer.zip" length="7832983" type="application/octet-stream" sparkle:edSignature="GmAnwg0RHMOm+/Fui5aydx6BDqqXmBWWstrkXAGQEqaIKvdCggjWyISvT1uXTtP1z6eRoKkGkC/It/porTcvCQ=="></enclosure>
+            <enclosure url="https://github.com/3digitdev/pr-viewer/releases/download/v0.25.1/PR.Viewer.zip" length="7831845" type="application/octet-stream" sparkle:edSignature="g/0ud+rjwEQGMiMLadEv/CIwpu01fsHkZO/VR1O9C0v7wEnRX1pl0WZ5lUNYJ0klv6MZnxJAp0x0fEDjqMdCDQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: NTL5lKcL2EazkWzxcwdnYFRJBK6rUL3mDajlNRZl8HvIJjlyag/RyKbv9TwsZ03bx+jBNRdm6YXhBKY2eNkyCg==
-length: 1576
+edSignature: 7P1YdLTsGs7iWostanYRXLQO5K6HkjmXc9UvRp4iBwaYN1KrqeyB+BTq3DvmN2j6C8mwx+woxtF1BmLPL/OOBA==
+length: 1454
 -->
